@@ -163,9 +163,109 @@ Return to sale reopens a sold resource after cancellation/refund. Status before:
 
 **Spec evidence:** §3.4.3 (lines 358-381) — SOLD → AVAILABLE and SOLD → BLOCKED conditions; §4.5 (lines 878-896) — refund chain, ticket cancellation preconditions, event-cancellation mass workflow; §4.2 (line 838) — stable business IDs; sprint plan (lines 314, 354, 963) — canonical name `returnToSale` and target states.
 
+## Booking
+
+**Status:** [SPECIFIED] §3.5 (lines 434-436), §3.5.1 (lines 444-450, 462), §3.5.2 (lines 468, 474), §5.1 (lines 929-943), §6.3 (lines 1054-1064) — ownership of order state, durable creation, the closed list of public statuses and the schema are fixed directly by the spec; the one-sentence dictionary definition below is a [PROPOSED] synthesis (fixation point: ADR-010, task 4.8-02 — the canonical state transition table per §5.1 line 943).
+
+Booking is the order aggregate owned by the booking module: Booking owns the order state and its public statuses (§3.5 line 436). It is created durably via `POST /bookings` with an `Idempotency-Key` (§3.5.1 line 444; §3.5.2 lines 468, 474): in one transaction Booking creates the order in `HOLD_PENDING` (and for GA — N `booking_item_units` in `PENDING`), stores a stable `reservationId` created before the first Inventory call, the `bookingId`, the request hash and the `START` command in `workflow_command_outbox` (§3.5.1 line 445); the API answers `202 Accepted` with `bookingId` and `statusUrl` (§3.5.1 line 450; §3.5.2 line 468). Its lifecycle is orchestrated by a Temporal Workflow with `workflowId = bookingId` (§3.5.1 lines 446, 462); Temporal History is used for execution recovery but never replaces the Booking tables (§3.5 line 436). Public statuses form the closed list of 11 (§5.1 lines 929-939): HOLD_PENDING, HELD, PAYMENT_PENDING, REQUIRES_ACTION, CONFIRMED, CANCEL_REQUESTED, CANCELLED, EXPIRED, FAILED, COMPENSATION_PENDING, RECONCILIATION_REQUIRED; the canonical transition table lives in ADR-010 (§5.1 line 943) and is deliberately not duplicated here (sprint task 1.4-02). The `booking_items` rows of a Booking carry an immutable snapshot — ticket name/type, quantity, unit price, currency, fees, offer version and total amount — and the price of an already-created hold never changes (§6.3 line 1062).
+
+**Do not confuse with:**
+- **Booking item / booking_item_unit** — Booking is the aggregate; the booking item is one order position inside it; the booking_item_unit is the per-quantity identity record used for unique ticket issuance (see the entries below; §6.3 lines 1054-1056).
+- **Workflow execution (Temporal History)** — Temporal History is execution-recovery material, not the order's source of truth: the Booking tables own the order state (§3.5 line 436).
+- **Reservation** — the reservation is the Inventory-side hold record keyed by `reservationId`, storing quantity, deadline, offer version and state (§3.4.2 line 356).
+
+**Project example:** RS purchase (§4.2 lines 823-838): `POST /bookings` → order `HOLD_PENDING` → Workflow holds seats → `HELD` + price snapshot → payment authorize/capture → seats `SOLD` → Ticketing issues ticket(s) → Booking `CONFIRMED`; every command is tied to stable IDs and a repeat creates no new business effect (§4.2 lines 825, 835, 838).
+
+**Spec evidence:** §3.5 (lines 434-436) — responsibility and ownership; §3.5.1 (lines 444-450, 462) — durable creation, workflow start; §3.5.2 (lines 468, 474) — API contract, Idempotency-Key; §5.1 (lines 929-943) — closed status list, ADR-010 transition table; §6.3 (lines 1054-1064) — schema and snapshot; §3.4.2 (line 356) — reservation record; §4.2 (lines 823-838) — RS purchase flow.
+
+## Booking item
+
+**Status:** [SPECIFIED] §6.3 (lines 1055, 1062), §3.4.2 (line 354), §3.7 (line 612) — the spec itself uses the term "Booking item" and fixes the snapshot contents and the quantity semantics.
+
+A booking item (row of `booking_items`) is one order position (line item) inside a Booking. It carries the immutable snapshot: ticket name/type, quantity, unit price, currency, fees, offer version and the total amount; the price in an already-created hold never changes (§6.3 line 1062). For GA, each accepted Booking item with `quantity = N` produces N independent `booking_item_units` in `PENDING` in the same transaction as Booking creation (§3.4.2 line 354; §3.5.1 line 445). A ticket is linked to Booking, Event, Seat or an individual Booking item unit (§3.7 line 612).
+
+**Do not confuse with:**
+- **booking_item_unit** — the booking item is one position with a quantity; the booking_item_unit is one record per quantity unit and is the identity for unique ticket issuance (§6.3 lines 1056, 1064).
+- **Offer / price version** — the item stores a frozen snapshot at creation time, not live catalog prices; a new price creates a new offer version and an already-created hold keeps its version (§6.3 line 1062; §3.4.6 line 426).
+
+**Project example:** a GA booking for 3 tickets of one type = 1 booking item with quantity 3 → 3 booking_item_units (§3.4.2 line 354).
+
+**Spec evidence:** §6.3 (lines 1055, 1062) — `booking_items` table and snapshot contents; §3.4.2 (line 354) — quantity → N units; §3.5.1 (line 445) — units created in the same transaction; §3.7 (line 612) — ticket linked to a Booking item unit; §3.4.6 (line 426) — offer versioning.
+
+## booking_item_unit
+
+**Status:** [SPECIFIED] §6.3 (lines 1056, 1064), §3.4.2 (line 354), §3.7 (line 621), §4.3 (lines 842, 854), §5.5 (line 1001), §11.2 (line 1578) — unit creation and lifecycle are fixed for GA; applicability to Reserved Seating is not fixed by the spec → [PROPOSED] there, see Open Questions item 5 (gate: ADR-002 / sprint task 1.6-02).
+
+A booking_item_unit is one record per unit of quantity inside a Booking, used for unique Ticket issuance (§6.3 line 1056). Required fields: unique `(booking_item_id, unit_number)` and a stable `unit_id`; Ticketing uses `unit_id` as its idempotency/business reference (§6.3 line 1064). For GA: exactly N units in `PENDING` are created for an item with quantity N, in the same transaction as Booking creation (§3.4.2 line 354; §3.5.1 line 445; §4.3 line 842); on `EXPIRED` or `CANCELLED` the units are marked cancelled/inactive and are not passed to Ticketing (§3.4.2 line 354; §3.5.1 line 449); after a confirmed sale Ticketing issues one ticket per active unit (§3.4.2 line 354; §3.7 line 621; §4.3 line 842). Uniqueness of `ticketing.tickets.booking_item_unit_id` is mandatory and issuance idempotency applies separately to each unit (§3.7 line 621). Invariants: one booking_item_unit and one reserved seat cannot produce more than one active ticket (§5.5 line 1001); GA quantity N → exactly N units and N unique tickets (§11.2 line 1578).
+
+**Units are NOT an additional capacity counter.** They are the identity of order/ticket units, not a separate source of Inventory availability (§4.3 line 854); they guarantee unique issuance and validation but do not turn GA into Reserved Seating — availability is still counted by the quota of the corresponding ticket type (§3.4.2 line 354).
+
+**Do not confuse with:**
+- **Seat** — for RS the ticket identity is the seat (`eventId + seatId`, §3.7 line 619); for GA it is the unit (§3.7 line 621).
+- **Inventory quota counter** — availability lives in the quota, not in the units (§4.3 line 854; §3.4.2 line 354).
+- **Ticket** — the unit is the order-side identity in the booking schema (§6.3 line 1056); the ticket is the issued artifact in the ticketing schema (§6.5 lines 1084-1090).
+
+**Project example:** GA booking with quantity 3 → 3 units in `PENDING` → after the confirmed sale 3 tickets, one per active unit (§11.2 line 1578); an `EXPIRED` booking deactivates the units without Ticketing handoff (§3.4.2 line 354).
+
+**Spec evidence:** §6.3 (lines 1056, 1064) — one record per quantity unit, unique keys; §3.4.2 (lines 348, 354) — GA unit lifecycle, not-a-seating rule; §3.5.1 (lines 445, 449) — creation transaction and cancel marking; §3.7 (line 621) — GA issuance per unit; §4.3 (lines 842, 854) — GA flow and the capacity-counter rule; §5.5 (line 1001) — no duplicate active ticket; §11.2 (line 1578) — scenario 27.
+
+## Ticket
+
+**Status:** [SPECIFIED] §3.7 (lines 604-627), §5.4 (lines 974-981), §6.5 (lines 1082-1090) — issuance rules, status list and schema constraints are fixed directly by the spec.
+
+A ticket is the issued artifact owned by the ticketing module, whose responsibility is issuance, storage, cancellation and validation of tickets (§3.7 lines 606, 610). It carries a unique `ticketId` and a stable `ticketIssuanceId` (§3.7 line 611) and is issued only after confirmed Booking/Payment/Inventory conditions (§3.7 line 610). It is linked to Booking, Event, Seat (RS) or an individual Booking item unit (GA) (§3.7 line 612). Ticket statuses: ISSUED, USED, CANCELLED, REFUNDED (§3.7 line 613; §5.4 lines 976-979); `ISSUED → USED` is one-shot and `ISSUED → CANCELLED → REFUNDED` is allowed only in that order (§5.4 line 981). A repeat issuance by the same ID creates no duplicate (§3.7 line 614). A partial unique index guarantees one active ticket per booking item unit / seat (§3.7 line 615; §6.5 line 1090: an active ticket on `event_id + seat_id` for RS and one active ticket per `booking_item_unit_id` for GA). The `ISSUED → USED` operation is atomic, and simultaneous validation of one ticket on several devices yields at most one successful transition (§3.7 lines 616, 625). The QR carries a random high-entropy token with a format version and no personal/payment data; only its hash (e.g. SHA-256) is stored in the database (§3.7 line 623).
+
+**Do not confuse with:**
+- **booking_item_unit** — the unit is the order-side identity in the booking schema (§6.3 line 1056); the ticket is the issued artifact in the ticketing schema (§6.5 line 1084).
+- **QR token** — the QR carries the secret token value; only its hash is stored in the database (§3.7 line 623).
+
+**Project example:** a GA booking with quantity 3 → after the `CONFIRMED` sale, 3 tickets, one per active unit (§3.7 line 621; §11.2 line 1578).
+
+**Spec evidence:** §3.7 (lines 604-627) — responsibility, issuance rules, statuses, uniqueness, QR; §5.4 (lines 974-981) — ticket status list and order rules; §6.5 (lines 1082-1090) — `tickets` schema and unique constraints; §11.2 (line 1578) — scenario 27.
+
+## Ticket type
+
+**Status:** [SPECIFIED] for the quota-key model — §1.3 (line 71), §3.4.2 (line 348), §4.3 (lines 844-846), §6.3 (line 1062); the Catalog-side definition (where the ticket type is defined) is open — §6.1 lists no ticket-type table (the known R-13 tail) → that part is [PROPOSED], gate: ADR-002 / sprint task 1.6-02.
+
+Ticket type is the classification of a ticket that keys the GA quota. The authoritative Inventory quota counter is kept per `(eventId, ticketTypeId)` pair: each ticket type has its own quota; a single type is a special case of the same model (§1.3 line 71; §3.4.2 line 348 — the accepted decision is recorded in risks.md R-13 and was applied to the spec 2026-12-26). Relation to booking item: every `booking_items` row snapshots the ticket name/type (§6.3 line 1062), so each item refers to exactly one type. Relation to GA quota: hold/reserve addresses the quota of the item's type — a conditional atomic update checking `available_quantity >= requested_quantity` per pair (§3.4.2 lines 348, 354); the capacity invariant `AVAILABLE + HELD + ALLOCATED + SOLD + BLOCKED = TOTAL_CAPACITY` holds separately for each `(eventId, ticketTypeId)` pair (§4.3 lines 844-846; §5.5 line 989). For RS the ticket is bound to a concrete place (section, row, seat), and the quota-by-type model is the GA availability mechanism (§1.3 lines 69, 71). Where the ticket type itself is defined in Catalog stays open: §6.1 lists no ticket-type table.
+
+**Do not confuse with:**
+- **Offer / price version** — the offer version freezes the price; the ticket type keys the quota (§6.3 line 1062 vs §3.4.2 line 348).
+- **Seat / section / row** — RS physical structure, not a quota key (§1.3 line 69).
+
+**Project example:** an event with two ticket types → two independent quotas, `(eventId, type1)` and `(eventId, type2)`; the sum invariant holds per pair (§3.4.2 line 348; §4.3 lines 844-846).
+
+**Spec evidence:** §1.3 (lines 69, 71) — RS/GA models and quota per type; §3.4.2 (lines 348, 354) — quota counter per pair, reserve operation; §4.3 (lines 844-846) — per-pair capacity invariant; §5.5 (line 989) — invariant restated; §6.3 (line 1062) — type inside the item snapshot; §6.1 — Catalog schema without a ticket-type table; risks.md R-13.
+
+## Booking relations: 1→N chains (RS and GA)
+
+Both inventory models support a single external Booking scenario but use different internal availability mechanisms (§1.3 line 73). The diagrams below show the 1→N chains of a Booking for each model. **Load-bearing rule:** `booking_item_units` are NOT an additional capacity counter — they are the identity of order/ticket units, not a separate source of Inventory availability (§4.3 line 854); availability is counted by the quota of the corresponding ticket type for GA (§3.4.2 line 354) and by seat status for RS. For RS the ticket identity is the seat: one active ticket per `eventId + seatId` (§3.7 line 619; §6.5 line 1090). RS booking-item granularity (one item per seat vs one item with quantity) and the presence of `booking_item_units` in RS are not fixed by the spec — the corresponding edge is marked [PROPOSED] and dashed, see Open Questions item 5 (gate: ADR-002 / sprint task 1.6-02).
+
+Reserved Seating (RS) chain — the seat-selection granularity is [PROPOSED] (Open Questions item 5):
+
+```mermaid
+flowchart LR
+    Booking["Booking"] -.->|"1..N [PROPOSED] granularity, see Open Questions 5"| Item["Booking item / seat selection"]
+    Item -->|"1:1"| Seat["Seat (eventId + seatId)"]
+    Seat -->|"1:1 active ticket"| Ticket["Ticket"]
+```
+
+General Admission (GA) chain — units are identity, not capacity (§4.3 line 854):
+
+```mermaid
+flowchart LR
+    Booking["Booking"] -->|"1..N"| Item["Booking item (snapshot: ticket type, quantity, price)"]
+    Item -->|"1..N by quantity (PENDING)"| Unit["booking_item_units"]
+    Unit -->|"1:1 after confirmed sale"| Ticket["Ticket"]
+    Type["Ticket type"] -.->|"keys the quota"| Quota["Inventory quota counter (eventId, ticketTypeId)"]
+    CapNote["booking_item_units are NOT a capacity counter; availability is counted by the quota"]
+    CapNote -.- Unit
+```
+
 ## Open Questions
 
 1. **Is the bounded-context ↔ module correspondence strictly one-to-one, and how does the Fraud schema fit the "one module, one schema" rule?** The spec fixes that modules are organized by bounded contexts (§15 line 1924) and that each module owns its own schema (§2.1 line 109, §13 line 1771), but Fraud is described as an internal module of Booking with a separate interface and a separate data schema (§2.5 line 193, §3.8 line 633) that does not appear in the §2.2 source-of-truth table. What stays open: whether Fraud's schema is a second schema inside the booking module's ownership (and which migrations rule applies), and whether "module = bounded context" may be relied upon as a strict invariant in diagrams and ArchUnit rules. This glossary therefore marks the 1:1 correspondence as [PROPOSED]. Gates task 1.3-06 (fix fraud placement) and the formal fixation in ADR-003 (task 1.6-03).
 2. **Are the synthesized definitions of Module, Service and Bounded Context acceptable as the project vocabulary?** The spec uses these terms consistently but never defines them dictionary-style; the definitions above synthesize §2.1, §3 and §13 usage and are labeled [PROPOSED] accordingly. What stays open: confirmation of the wording (not of new requirements) so that downstream glossary tasks 1.2-02..1.2-05 and Sprint 1 diagrams/tables (tasks 1.3-01..1.3-07) can reuse these terms without re-deriving them. Fixed in ADR-003 (task 1.6-03).
 3. **Which command names are canonical for the Sale and Return-to-sale operations — `confirmSold`/`returnToSale` (sprint plan) or `sold`/unnamed (spec)?** The spec fixes the transitions themselves (ALLOCATED → SOLD on confirmed capture, §3.4.3 line 368, §4.2 line 834; SOLD → AVAILABLE / SOLD → BLOCKED after refund/compensation, §3.4.3 lines 374-375), but its command vocabulary is inconsistent: the §7.1 interaction table (line 1170) lists "sold" for the Booking Workflow → Inventory command, and §5.3 (line 972) calls the command class "confirm". The sprint plan (line 314, task 3.3-02) canonicalizes the command/result DTO names as `confirmSold` and `returnToSale`, and `returnToSale` appears nowhere in the spec text. What stays open: whether the spec wording should be revised to the plan's canonical names (or the plan aligned to the spec), so that DTOs, diagrams, OpenAPI fragments and tests share one vocabulary. The Sale and Return-to-sale entries above mark the names `confirmSold`/`returnToSale` as [PROPOSED] until then. Gates sprint task 3.3-02 (DTO naming) and the next spec revision.
 4. **Who issues the administrative Block/Unblock command, and through which channel?** The spec fixes that AVAILABLE ↔ BLOCKED happens "only by an administrative command under business rules" (§3.4.3 line 376), but it does not name the issuing component or the exact path. §7.1 allows the REST adapter only permitted read/organizer operations on Inventory (line 1167) and assigns publication, quotas, prices and sales close to Catalog → Inventory (line 1173); the Admin API reaches Reconciliation through data owners (line 1174). The Block entry above attributes the command to admin/organizer via these pathways — this attribution is [PROPOSED] synthesized wording. What stays open: confirmation of the concrete invocation path (Admin API → organizer operations vs. Catalog-issued command) and the business rules that govern when blocking is allowed. Gates sprint tasks 3.4-10/3.4-11 (implementation) and, if a formal decision is required, the corresponding ADR.
+5. **RS booking structure: item granularity and the presence of booking_item_units in Reserved Seating.** The spec fixes that an RS ticket is unique per `(eventId, seatId)` (§3.7 line 619; §6.5 line 1090), that a ticket is linked to Booking, Event, Seat or an individual Booking item unit (§3.7 line 612), that `booking_item_units` are described as "one record per quantity unit" used for unique Ticket issuance (§6.3 line 1056), and that unit creation is detailed for GA (§3.4.2 line 354; §3.7 line 621; §4.3 line 842). What stays open: whether an RS booking creates one booking item per seat or one item with quantity equal to the number of seats, and whether RS creates `booking_item_units` at all. The relations diagram in the "Booking relations" section marks the RS granularity as [PROPOSED] pending this decision. Gates ADR-002 (sprint task 1.6-02 — RS/GA model, quantity and booking_item_units).
