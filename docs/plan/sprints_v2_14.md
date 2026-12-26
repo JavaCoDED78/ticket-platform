@@ -69,7 +69,7 @@
 
 *Зависит от: 1.1 · задач: 5*
 
-- [ ] **1.2-01** Описать Module, Service, Bounded Context, API role, Worker role. *Готово:* термины в `glossary.md`.
+- [x] **1.2-01** Описать Module, Service, Bounded Context, API role, Worker role. *Готово:* термины в `glossary.md`.
 - [ ] **1.2-02** Описать Hold, Allocation, Sale, Block, Release, Return to sale. *Готово:* для каждого указан статус инвентаря.
 - [ ] **1.2-03** Описать Booking, booking item, `booking_item_unit`, ticket. *Готово:* показана связь 1→N.
 - [ ] **1.2-04** Описать payment attempt, payment operation, `operation_id`, idempotency key, request hash. *Готово:* различия не пересекаются.
