@@ -13,3 +13,7 @@ Version 2.14 develops the base Modular Monolith MVP principles formulated since 
 5. An unknown payment outcome is not a failure: on an unknown capture outcome the resource stays `ALLOCATED` until reconciliation; on an unknown authorize outcome the `HELD` hold may expire by TTL, and a late successful authorize is cancelled via `VOID`.
 6. Waiting Room / Admission Control (extension), Ticket Issuance / Validation, and Reconciliation are provided for.
 7. Load requirements are refined through separate testing profiles, measured invariants, and acceptance criteria.
+
+## v2.14 revisions
+
+- 2026-12-26 (risk register R-11): unified the client-facing hold status vocabulary — `HOLD_ACTIVE` in §3.5.1 and §4.2 replaced with `HELD`, matching the Booking/Inventory state model in §5.1/§5.3.
