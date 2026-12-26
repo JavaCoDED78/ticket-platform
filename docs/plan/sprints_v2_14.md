@@ -62,7 +62,7 @@
 - [x] **1.1-01** Создать репозиторий и каталоги `docs/{spec,architecture,adr,diagrams,events,runbooks,templates}`. *Готово:* каталоги в Git.
 - [x] **1.1-02** Положить ТЗ v2.14 в `docs/spec/` и завести `CHANGELOG.md`. *Готово:* ссылка на ТЗ из README.
 - [x] **1.1-03** Создать шаблон ADR: context, options, decision, consequences, constraints, migration/rollback, verification tests, owner. *Готово:* `docs/templates/adr.md`.
-- [ ] **1.1-04** Создать шаблон runbook: симптом, алерт, бизнес-риск, диагностика, действия, эскалация. *Готово:* `docs/templates/runbook.md`.
+- [x] **1.1-04** Создать шаблон runbook: симптом, алерт, бизнес-риск, диагностика, действия, эскалация. *Готово:* `docs/templates/runbook.md`.
 - [ ] **1.1-05** Завести реестр открытых вопросов и рисков. *Готово:* `docs/architecture/risks.md`, у каждой записи есть владелец.
 
 ### 1.2. Глоссарий
