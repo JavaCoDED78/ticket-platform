@@ -72,7 +72,7 @@
 - [x] **1.2-01** Описать Module, Service, Bounded Context, API role, Worker role. *Готово:* термины в `glossary.md`.
 - [x] **1.2-02** Описать Hold, Allocation, Sale, Block, Release, Return to sale. *Готово:* для каждого указан статус инвентаря.
 - [x] **1.2-03** Описать Booking, booking item, `booking_item_unit`, ticket. *Готово:* показана связь 1→N.
-- [ ] **1.2-04** Описать payment attempt, payment operation, `operation_id`, idempotency key, request hash. *Готово:* различия не пересекаются.
+- [x] **1.2-04** Описать payment attempt, payment operation, `operation_id`, idempotency key, request hash. *Готово:* различия не пересекаются.
 - [ ] **1.2-05** Описать Reconciliation case, unknown outcome, compensation unit. *Готово:* термины в глоссарии.
 
 ### 1.3. C4 и границы модулей
