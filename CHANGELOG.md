@@ -17,3 +17,4 @@ Version 2.14 develops the base Modular Monolith MVP principles formulated since 
 ## v2.14 revisions
 
 - 2026-12-26 (risk register R-11): unified the client-facing hold status vocabulary — `HOLD_ACTIVE` in §3.5.1 and §4.2 replaced with `HELD`, matching the Booking/Inventory state model in §5.1/§5.3.
+- 2026-12-26 (risk register R-12): made the post-`CONFIRMED` cancellation chain explicit in §3.5.4 and §4.5 — `CONFIRMED → CANCEL_REQUESTED → CANCELLED`, with `CANCELLED` set only after a successful refund; Booking has no separate refund status (the refund fact is stored in Payment and Ticketing). Edge cases (USED ticket, role of `COMPENSATION_PENDING`) are deferred to ADR-010/ADR-015.
