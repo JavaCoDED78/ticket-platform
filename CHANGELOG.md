@@ -1,0 +1,15 @@
+# Changelog
+
+Notable changes to the Technical Specification ([`docs/spec/v2_14.md`](docs/spec/v2_14.md)).
+
+## v2.14 — current project edition for implementation (revised MVP architecture)
+
+Version 2.14 develops the base Modular Monolith MVP principles formulated since v2.0 in the following areas:
+
+1. PostgreSQL is the authoritative store for inventory and financial state; Redis is never the single source of truth for sold or reserved tickets.
+2. The temporary ticket hold (`HELD`) is separated from the final allocation for authorized payment (`ALLOCATED`) and the confirmed sale (`SOLD`).
+3. Temporal drives the Saga, but the business state of Booking, Inventory, and Payment is stored in the schemas of the respective modules (and of services after extraction).
+4. Cross-module and cross-service event delivery uses at-least-once delivery with idempotent processing; end-to-end exactly-once is not claimed.
+5. An unknown payment outcome is not a failure: on an unknown capture outcome the resource stays `ALLOCATED` until reconciliation; on an unknown authorize outcome the `HELD` hold may expire by TTL, and a late successful authorize is cancelled via `VOID`.
+6. Waiting Room / Admission Control (extension), Ticket Issuance / Validation, and Reconciliation are provided for.
+7. Load requirements are refined through separate testing profiles, measured invariants, and acceptance criteria.
