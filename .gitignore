@@ -1,0 +1,39 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Java / Kotlin
+*.class
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / local environment (never commit credentials)
+.env
+.env.*
+!.env.example
+*.local
+keystores/
+*.jks
+*.p12
+*.pfx
+
+# Test / tooling output
+coverage/
+*.exec
+k6-report/

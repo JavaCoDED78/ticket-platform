@@ -1,0 +1,36 @@
+# Normalize all text files: store LF in the repository, check out LF
+* text=auto eol=lf
+
+# Shell scripts must stay LF everywhere (incl. Windows checkouts)
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows batch files
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Explicit binaries — never convert, never diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.jar binary
+*.war binary
+*.zip binary
+*.gz binary
+*.tgz binary
+*.7z binary
+*.class binary
+*.woff binary
+*.woff2 binary
+
+# Text formats that are XML/JSON/YAML by nature
+*.svg text
+*.md text
+*.json text
+*.yml text
+*.yaml text
+*.proto text
+*.avsc text
