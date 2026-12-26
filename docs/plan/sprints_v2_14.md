@@ -47,7 +47,7 @@
 | Release 1: Спринт 9 — Этап 5. Event-Driven Architecture | 9.1–9.7 | 70 | 27 |
 | Release 1: Спринт 10 — Этап 6. Performance Protection | 10.1–10.6 | 40 | 12 |
 | Advanced: Спринт 11 — Этап 7. Analytics & AI | 11.1–11.6 | 43 | 14 |
-| Advanced: Спринт 12 — Этап 8. Production HA & Extraction | 12.1–12.5 | 40 | 22 |
+| Advanced: Спринт 12 — Этап 8. Production HA & Extraction | 12.1–12.5 | 42 | 23 |
 
 ---
 
@@ -128,8 +128,8 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted.
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted.
-- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы.
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
+- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие».
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
@@ -150,7 +150,7 @@
 - [ ] **1.7-10** Перенести целевые NFR раздела 9.1 в `nfr.md` с пометкой provisional. *Готово:* все 7 сценариев.
 - [ ] **1.7-11** Пронумеровать инварианты 5.5 и дать тестируемую формулировку каждому. *Готово:* у каждого есть способ проверки.
 - [ ] **1.7-12** Матрица «сценарии 1–34 → спринт → тестовый класс». *Готово:* 34 строки, 10/12/18 помечены Release 1.
-- [ ] **1.7-13** Требования к privacy/retention matrix: категории, purpose, owner, legal basis, срок. *Готово:* шаблон матрицы.
+- [ ] **1.7-13** Требования к privacy/retention matrix: категории, purpose, owner, legal basis, срок. *Готово:* шаблон матрицы. (подготовка R-03)
 
 ### Приёмка спринта
 
@@ -244,7 +244,7 @@
 
 *Зависит от: 2.2, 2.4 · задач: 4*
 
-- [ ] **2.7-01** 🔍 ADR-006: observability, trace propagation, PII policy. *Готово:* список запрещённых в логах полей.
+- [ ] **2.7-01** 🔍 ADR-006: observability, trace propagation, PII policy. *Готово:* список запрещённых в логах полей. (закрывает R-03)
 - [ ] **2.7-02** 🔍 ADR-007: JPA boundaries, conditional updates, locking, transaction rules, expand/contract. *Готово:* Accepted.
 - [ ] **2.7-03** Настроить структурированные JSON-логи в API и Worker. *Готово:* есть `traceId`, `correlationId`.
 - [ ] **2.7-04** Маскирование authorization header, токенов, email, телефона, платёжных данных. *Готово:* unit-тест на каждое поле.
@@ -530,7 +530,7 @@
 *Зависит от: 2.8 · задач: 13*
 
 - [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted.
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram.
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -594,8 +594,8 @@
 
 *Зависит от: 4.10 · задач: 3*
 
-- [ ] **5.1-01** 🔍 ADR-012: ledger accounts, minor units, exponent. *Готово:* Accepted.
-- [ ] **5.1-02** 🔍 ADR-012: комиссия, округление, примеры проводок capture и refund. *Готово:* числовые примеры сходятся.
+- [ ] **5.1-01** 🔍 ADR-012: ledger accounts, minor units, exponent. *Готово:* Accepted. (закрывает R-04)
+- [ ] **5.1-02** 🔍 ADR-012: комиссия, округление, примеры проводок capture и refund. *Готово:* числовые примеры сходятся. (закрывает R-04)
 - [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted.
 
 ### 5.2. Схема Payment
@@ -805,8 +805,8 @@
 
 *Зависит от: 5.13 · задач: 10*
 
-- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted.
-- [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted.
+- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09)
+- [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted. (закрывает R-09)
 - [ ] **6.1-03** 🔍 Миграция `ticket_issuance_requests`. *Готово:* unique `ticketIssuanceId + booking_item_unit_id`.
 - [ ] **6.1-04** 🔍 Миграция `tickets` со статусом и token hash. *Готово:* unique `ticket_id`, индекс по hash.
 - [ ] **6.1-05** 🔍 Partial unique index: действующий билет на `(event_id, seat_id)`. *Готово:* дубль отклоняется.
@@ -919,10 +919,10 @@
 
 *Зависит от: 6.7 · задач: 4*
 
-- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted.
-- [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance.
-- [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted.
-- [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted.
+- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06)
+- [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06)
+- [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06)
+- [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted. (закрывает R-06)
 
 ### 7.2. Команда cancel
 
@@ -1146,10 +1146,10 @@
 
 *Зависит от: 8.7 · задач: 4*
 
-- [ ] **9.1-01** 🔍 ADR-017: Protobuf evolution, message types, subject strategy, compatibility mode. *Готово:* Accepted.
-- [ ] **9.1-02** 🔍 ADR-017: topic, ключ, partitions, retention для каждого топика. *Готово:* таблица.
-- [ ] **9.1-03** 🔍 ADR-018: Debezium, CDC, Apicurio, replay, recovery. *Готово:* Accepted.
-- [ ] **9.1-04** 🔍 ADR-018: политика очистки Outbox с учётом CDC и аудита. *Готово:* Accepted.
+- [ ] **9.1-01** 🔍 ADR-017: Protobuf evolution, message types, subject strategy, compatibility mode. *Готово:* Accepted. (закрывает R-08)
+- [ ] **9.1-02** 🔍 ADR-017: topic, ключ, partitions, retention для каждого топика. *Готово:* таблица. (закрывает R-08)
+- [ ] **9.1-03** 🔍 ADR-018: Debezium, CDC, Apicurio, replay, recovery. *Готово:* Accepted. (закрывает R-08)
+- [ ] **9.1-04** 🔍 ADR-018: политика очистки Outbox с учётом CDC и аудита. *Готово:* Accepted. (закрывает R-08)
 
 ### 9.2. Контракты событий
 
@@ -1285,14 +1285,14 @@
 - [ ] **10.2-02** Настроить HikariCP от общей ёмкости PostgreSQL. *Готово:* замер.
 - [ ] **10.2-03** Проверить hot `event_id`, vacuum и bloat. *Готово:* отчёт.
 - [ ] **10.2-04** Оценить Virtual Threads по замерам. *Готово:* решение записано.
-- [ ] **10.2-05** 🔍 ADR-019: performance profile, admission control, overload policy. *Готово:* решение по числам.
-- [ ] **10.2-06** 🔍 ADR-020: Redis none/Sentinel/Cluster и degradation policy. *Готово:* решение по числам.
+- [ ] **10.2-05** 🔍 ADR-019: performance profile, admission control, overload policy. *Готово:* решение по числам. (закрывает R-01, R-08)
+- [ ] **10.2-06** 🔍 ADR-020: Redis none/Sentinel/Cluster и degradation policy. *Готово:* решение по числам. (закрывает R-08)
 
 ### 10.3. Admission Control (только если подтверждено)
 
 *Зависит от: 10.2 · задач: 7*
 
-- [ ] **10.3-01** 🔍 Модель Admission Token: user, event, срок, session, число использований. *Готово:* Accepted в ADR-019.
+- [ ] **10.3-01** 🔍 Модель Admission Token: user, event, срок, session, число использований. *Готово:* Accepted в ADR-019. (закрывает R-01)
 - [ ] **10.3-02** 🔍 Выдача токена с контролируемой скоростью по `eventId`. *Готово:* тест.
 - [ ] **10.3-03** 🔍 Лимит активных checkout-сессий. *Готово:* тест.
 - [ ] **10.3-04** 🔍 Проверка токена в `POST /bookings`. *Готово:* чужой и повторный отклоняются.
@@ -1344,7 +1344,7 @@
 
 *Зависит от: 10.6 · задач: 2*
 
-- [ ] **11.1-01** 🔍 ADR-021: проекции ClickHouse/AI, security, retention. *Готово:* Accepted.
+- [ ] **11.1-01** 🔍 ADR-021: проекции ClickHouse/AI, security, retention. *Готово:* Accepted. (закрывает R-08)
 - [ ] **11.1-02** 🔍 ADR-021: лимиты токенов, стоимости, latency, параллелизма. *Готово:* конкретные значения.
 
 ### 11.2. ClickHouse
@@ -1426,21 +1426,23 @@
 
 ### 12.1. ADR-022 и go/no-go
 
-*Зависит от: 11.6 · задач: 7*
+*Зависит от: 11.6 · задач: 9*
 
 - [ ] **12.1-01** 🔍 Зафиксировать ожидаемую пиковую нагрузку и целевые SLO. *Готово:* по каждому контексту.
-- [ ] **12.1-02** 🔍 ADR-022: RPO/RTO и допустимая потеря транзакций для Inventory и Ledger. *Готово:* Accepted.
-- [ ] **12.1-03** 🔍 ADR-022: PostgreSQL failover и replication mode. *Готово:* Accepted.
-- [ ] **12.1-04** Cost model топологии. *Готово:* таблица.
-- [ ] **12.1-05** 🔍 Go/no-go по `inventory` на основе замеров. *Готово:* решение с цифрами.
-- [ ] **12.1-06** 🔍 Go/no-go по `payment`. *Готово:* решение.
-- [ ] **12.1-07** 🔍 Go/no-go по `ticketing`. *Готово:* решение.
+- [ ] **12.1-02** 🔍 ADR-022: RPO/RTO и допустимая потеря транзакций для Inventory и Ledger. *Готово:* Accepted. (закрывает R-02, R-08)
+- [ ] **12.1-03** 🔍 ADR-022: PostgreSQL failover и replication mode. *Готово:* Accepted. (закрывает R-02, R-08)
+- [ ] **12.1-04** Cost model топологии. *Готово:* таблица. (закрывает R-08)
+- [ ] **12.1-05** 🔍 Go/no-go по `inventory` на основе замеров. *Готово:* решение с цифрами. (закрывает R-08, R-10)
+- [ ] **12.1-06** 🔍 Go/no-go по `payment`. *Готово:* решение. (закрывает R-08, R-10)
+- [ ] **12.1-07** 🔍 Go/no-go по `ticketing`. *Готово:* решение. (закрывает R-08, R-10)
+- [ ] **12.1-08** 🔍 Бизнес-решения до production rollout: PSP и scope будущих релизов. *Готово:* решение записано в risk register либо осознанно отложено с владельцем. (закрывает R-05, R-07)
+- [ ] **12.1-09** Финальная ревизия risk register перед production rollout. *Готово:* все открытые записи закрыты или осознанно отложены с владельцем.
 
 ### 12.2. Extraction (только при «go», повторить на каждый сервис)
 
 *Зависит от: 12.1 · задач: 8*
 
-- [ ] **12.2-01** 🔍 ADR выделения: deployment, БД, identity, балансировка. *Готово:* Accepted.
+- [ ] **12.2-01** 🔍 ADR выделения: deployment, БД, identity, балансировка. *Готово:* Accepted. (закрывает R-08)
 - [ ] **12.2-02** `.proto` контракты в `contracts/proto/<context>/v1/`. *Готово:* `buf lint/breaking`.
 - [ ] **12.2-03** 🔍 gRPC/HTTP адаптер за существующим application contract. *Готово:* contract tests.
 - [ ] **12.2-04** 🔍 Deadlines, классификация unknown outcome. *Готово:* fault-тест.
