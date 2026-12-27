@@ -129,8 +129,8 @@
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted.
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
-- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии)
-- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие».
+- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4)
+- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
 
@@ -245,7 +245,7 @@
 *Зависит от: 2.2, 2.4 · задач: 4*
 
 - [ ] **2.7-01** 🔍 ADR-006: observability, trace propagation, PII policy. *Готово:* список запрещённых в логах полей. (закрывает R-03)
-- [ ] **2.7-02** 🔍 ADR-007: JPA boundaries, conditional updates, locking, transaction rules, expand/contract. *Готово:* Accepted.
+- [ ] **2.7-02** 🔍 ADR-007: JPA boundaries, conditional updates, locking, transaction rules, expand/contract. *Готово:* Accepted. (хвост: c4-container OQ2)
 - [ ] **2.7-03** Настроить структурированные JSON-логи в API и Worker. *Готово:* есть `traceId`, `correlationId`.
 - [ ] **2.7-04** Маскирование authorization header, токенов, email, телефона, платёжных данных. *Готово:* unit-тест на каждое поле.
 
