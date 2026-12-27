@@ -85,7 +85,7 @@
 - [x] **1.3-04** Составить таблицу «вызывающий → владелец → операции» по разделу 7.1. *Готово:* все строки ТЗ перенесены.
 - [ ] **1.3-05** Составить таблицу владения данными по разделу 2.2. *Готово:* у каждой таблицы один владелец.
 - [ ] **1.3-06** Зафиксировать `fraud`: внутри `booking`, своя схема, отдельный интерфейс. *Готово:* раздел в `modules.md`.
-- [ ] **1.3-07** Зафиксировать `operations`: read/admin-оркестратор без доступа к чужим таблицам. *Готово:* раздел в `modules.md`. (хвост: modules OQ1)
+- [ ] **1.3-07** Зафиксировать `operations`: read/admin-оркестратор без доступа к чужим таблицам. *Готово:* раздел в `modules.md`. (хвост: modules OQ1) (хвост: ownership OQ3)
 
 ### 1.4. State machines
 
@@ -127,7 +127,7 @@
 
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
-- [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted.
+- [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3)
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
@@ -529,7 +529,7 @@
 
 *Зависит от: 2.8 · задач: 13*
 
-- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4)
+- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14)
 - [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
@@ -1009,7 +1009,7 @@
 
 *Зависит от: 7.6 · задач: 2*
 
-- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted. (хвост: module-dependencies OQ1) (хвост: modules OQ1)
+- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted. (хвост: module-dependencies OQ1) (хвост: modules OQ1) (хвост: ownership OQ3)
 - [ ] **8.1-02** 🔍 ADR-016: four-eyes: какие действия требуют второго лица. *Готово:* список действий.
 
 ### 8.2. Отмена мероприятия
