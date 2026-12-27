@@ -127,7 +127,7 @@
 
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
-- [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8)
+- [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
@@ -1009,8 +1009,8 @@
 
 *Зависит от: 7.6 · задач: 2*
 
-- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted. (хвост: module-dependencies OQ1) (хвост: modules OQ1) (хвост: ownership OQ3)
-- [ ] **8.1-02** 🔍 ADR-016: four-eyes: какие действия требуют второго лица. *Готово:* список действий.
+- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted. (хвост: module-dependencies OQ1) (хвост: modules OQ1, OQ 9, OQ 11) (хвост: ownership OQ3)
+- [ ] **8.1-02** 🔍 ADR-016: four-eyes: какие действия требуют второго лица. *Готово:* список действий. (хвост: modules OQ 12)
 
 ### 8.2. Отмена мероприятия
 
