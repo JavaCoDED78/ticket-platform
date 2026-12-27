@@ -11,6 +11,8 @@ stateDiagram-v2
 
     HOLD_PENDING --> HELD : Inventory hold confirmed
     HOLD_PENDING --> CANCELLED : RESERVATION_CANCELLED - release before hold, no retry
+    HOLD_PENDING --> CANCELLED : Fraud DENY - no hold retry
+    HOLD_PENDING --> FAILED : other domain refusal, retry/clarification exhausted
 
     HELD --> PAYMENT_PENDING : POST /bookings/{id}/pay - PAY_REQUESTED, TTL remaining at least minimum
     HELD --> EXPIRED : hold_expires_at reached and release confirmed
@@ -36,6 +38,12 @@ stateDiagram-v2
 
     COMPENSATION_PENDING --> CANCELLED : compensation completed
     COMPENSATION_PENDING --> RECONCILIATION_REQUIRED : outcome still unknown after compensation attempt
+
+    RECONCILIATION_REQUIRED --> CONFIRMED : resolved capture success, no cancel intent, SOLD + issuance confirmed
+    RECONCILIATION_REQUIRED --> CANCEL_REQUESTED : resolved outcome with cancel intent recorded
+    RECONCILIATION_REQUIRED --> FAILED : resolved reliable failure, no cancel intent
+    RECONCILIATION_REQUIRED --> COMPENSATION_PENDING : resolved reliable capture failure, compensation started
+    RECONCILIATION_REQUIRED --> CANCELLED : resolved, no money taken, cancel intent, release confirmed
 
     CANCELLED --> [*]
     EXPIRED --> [*]
@@ -65,7 +73,7 @@ All 11 rows are the closed §5.1 list (lines 929-939) — no status outside the 
 
 ## Transitions
 
-Every arrow in the mermaid block above has exactly one row here, and vice versa — 22 transitions plus 3 terminal `[*]` ends. Edge labels name the event (command or confirmed result); guards and side effects are task 1.4-02.
+Every arrow in the mermaid block above has exactly one row here, and vice versa — 29 transitions plus 3 terminal `[*]` ends. Rows 23–29 record the exits that task 1.4-02 fixed as [PROPOSED] (see Open Questions); guards and side effects are in `docs/architecture/booking-transitions.md`.
 
 | # | From | To | Event | Status |
 | --- | --- | --- | --- | --- |
@@ -87,14 +95,21 @@ Every arrow in the mermaid block above has exactly one row here, and vice versa 
 | 16 | `REQUIRES_ACTION` | `CANCEL_REQUESTED` | Cancel during `REQUIRES_ACTION` | [SPECIFIED] §3.5.4 (line 502) |
 | 17 | `CONFIRMED` | `CANCEL_REQUESTED` | Cancel after `CONFIRMED` — `START_REFUND`, not a Signal to the finished Workflow | [SPECIFIED] §3.5.4 (lines 497, 509) |
 | 18 | `CANCEL_REQUESTED` | `CANCELLED` | Cancel completed before `CONFIRMED`, or refund succeeded after `CONFIRMED`; post-`CONFIRMED` only after a successful refund | [SPECIFIED] §3.5.4 (line 509); §4.5 (lines 880-893) |
-| 19 | `CANCEL_REQUESTED` | `COMPENSATION_PENDING` | Capture sent or unknown; compensation only after a reliable result, `ALLOCATED` kept meanwhile | [PROPOSED] — basis §3.5.4 (lines 504-506); gate: ADR-010, task 4.8-02 |
+| 19 | `CANCEL_REQUESTED` | `COMPENSATION_PENDING` | Capture sent or unknown, pre-`CONFIRMED` only; compensation only after a reliable result, `ALLOCATED` kept meanwhile | [PROPOSED] — basis §3.5.4 (lines 504-506); gate: ADR-010, task 4.8-02 |
 | 20 | `CANCEL_REQUESTED` | `RECONCILIATION_REQUIRED` | Unknown capture/authorize unresolved beyond thresholds | [PROPOSED] — basis §3.13 (lines 796-797); gate: ADR-010, task 4.8-02 |
-| 21 | `COMPENSATION_PENDING` | `CANCELLED` | Compensation completed (void/release/refund as applicable to the payment state) | [PROPOSED] — basis §3.13 (line 802); gate: ADR-010, task 4.8-02 |
+| 21 | `COMPENSATION_PENDING` | `CANCELLED` | Compensation completed (pre-`CONFIRMED` only: void/release) | [PROPOSED] — basis §3.13 (line 802); gate: ADR-010, task 4.8-02 |
 | 22 | `COMPENSATION_PENDING` | `RECONCILIATION_REQUIRED` | Outcome still unknown after a compensation attempt | [PROPOSED] — basis §4.4.2 (lines 869-873); gate: ADR-010, task 4.8-02 |
+| 23 | `HOLD_PENDING` | `FAILED` | Other domain refusal (not `RESERVATION_CANCELLED`); retry/clarification by `reservationId` exhausted | [PROPOSED] — basis §3.5.1 (line 449); gate: ADR-010, task 4.8-02; behaviour task 5.11-07 |
+| 24 | `HOLD_PENDING` | `CANCELLED` | Fraud `DENY`; no `hold`, no retry | [PROPOSED] — basis §3.8 (lines 645-647); gate: task 5.10-09 (R-15) |
+| 25 | `RECONCILIATION_REQUIRED` | `CONFIRMED` | Resolved capture success, no cancel intent, `SOLD` and issuance confirmed | [PROPOSED] — basis §4.4.2 (lines 873-874), §3.5.3 (line 486); gate: ADR-010, task 4.8-02 |
+| 26 | `RECONCILIATION_REQUIRED` | `CANCEL_REQUESTED` | Reliable resolution with a cancel intent recorded; `SOLD` fixed first if capture succeeded | [PROPOSED] — basis §3.5.4 (lines 497, 505), §4.5 (line 888); gate: ADR-010, task 4.8-02 |
+| 27 | `RECONCILIATION_REQUIRED` | `FAILED` | Resolved reliable failure, no cancel intent, void/release completed | [PROPOSED] — basis §4.4.1 (line 863), §4.4.2 (line 874); gate: ADR-010, task 4.8-02 |
+| 28 | `RECONCILIATION_REQUIRED` | `COMPENSATION_PENDING` | Resolved reliable capture failure (pre-`CONFIRMED`); compensation started | [PROPOSED] — basis §4.4.2 (line 874), §3.13 (line 802); gate: ADR-010, task 4.8-02 |
+| 29 | `RECONCILIATION_REQUIRED` | `CANCELLED` | Resolved, no money taken, cancel intent, release confirmed | [PROPOSED] — basis §3.5.4 (lines 501-502), §4.5 (line 884); gate: ADR-010, task 4.8-02 |
 
 ## Notes
 
-- **No transition is drawn for `RECONCILIATION_REQUIRED` exits.** The spec fixes entry conditions only by escalation thresholds (§3.13); where a resolved case lands (back to `PAYMENT_PENDING`, `CONFIRMED`, `FAILED` or `CANCELLED`) is Open Questions 1. The absence of an outgoing arrow is deliberate and the status is non-terminal: reconciliation runs for at least 3 days (§3.13, last paragraph).
+- **`RECONCILIATION_REQUIRED` exits are recorded in task 1.4-02 (rows 25–29, [PROPOSED]).** Resolution is direct by outcome — `CONFIRMED`, `CANCEL_REQUESTED`, `FAILED`, `COMPENSATION_PENDING` or `CANCELLED` — with cancel-intent precedence; there is no return to `PAYMENT_PENDING`. The exact entry threshold and the `RECONCILIATION_REQUIRED` + hold-expiry landing remain Open Questions 1 and 4 below. Reconciliation runs for at least 3 days (§3.13, last paragraph).
 - **`CONFIRMED` is not terminal.** The transition into `CONFIRMED` is conditional — only if no cancel intent is recorded (§3.5.4 line 497). A reliable capture success with a pending cancel fixes `SOLD` first and then runs the refund path; it does not re-enter `CONFIRMED` (§4.5). There is therefore no `CANCEL_REQUESTED → CONFIRMED` arrow.
 - **`EXPIRED` is set only after a confirmed release** (§3.4.4 line 396; §3.5.3 line 491) — never at TTL expiry alone. Inventory keeps an expired-but-unreleased reservation in `HELD` until the release transaction commits (§3.4.4 line 392; §4.3 line 848).
 - **Unknown outcomes do not move the Booking backwards or forwards on assumption.** Unknown capture keeps Inventory `ALLOCATED` (§4.4.2 line 870); unknown authorize keeps a `VOID` intent (§3.4.4 line 396). The Booking stays in `PAYMENT_PENDING`/`CANCEL_REQUESTED` (or escalates to `RECONCILIATION_REQUIRED` by thresholds) until inquiry or a trusted webhook resolves the operation.
@@ -105,10 +120,10 @@ Every arrow in the mermaid block above has exactly one row here, and vice versa 
 
 ## Open Questions
 
-This task found no project-level gap beyond the three registered below: docs/architecture/risks.md (R-11, R-12 already resolved) was reviewed; Open Questions 1, 2 and 4 are also registered there as R-17, R-18 and R-19 respectively, with plan tails in docs/plan/sprints_v2_14.md.
+This task found no project-level gap beyond the three registered below: docs/architecture/risks.md (R-11, R-12 already resolved) was reviewed; Open Questions 1, 2 and 4 are also registered there as R-17, R-18 and R-19 respectively, with plan tails in docs/plan/sprints_v2_14.md. Task 1.4-02 recorded [PROPOSED] working exits for all of them (docs/architecture/booking-transitions.md rows 23–29); they stay [PROPOSED] until ADR-010.
 
-1. **[PROPOSED] Exits from `RECONCILIATION_REQUIRED` and entry guards** (risks.md R-17). §3.13 fixes check schedules (10 s, 30 s, 1, 2, 5 min, then every 15 min) and alert/manual thresholds, and §4.4.2 fixes that a confirmed capture continues to `SOLD` while a reliable refusal starts compensation — but no Booking status transition out of `RECONCILIATION_REQUIRED` is named. Gate: ADR-010 «Booking Workflow, command outbox, relay, signals, cancellation arbitration и versioning» (sprint task 4.8-02, canonical transition table); task 1.4-02 records the chosen exits.
-2. **[PROPOSED] Terminal set** (risks.md R-18). `CANCELLED`, `EXPIRED` and `FAILED` are drawn terminal and `CONFIRMED` non-terminal, derived from §3.5.4 lines 495-497 and 509. The spec enumerates no terminal set. Gate: ADR-010, task 4.8-02.
-3. **[PROPOSED] Fraud `REVIEW`/`DENY` exits from `HOLD_PENDING`.** §3.8 (lines 645-647) lists the decisions but fixes no Booking status; §3.5.1 line 449 covers only an Inventory refusal. Working drafts (REVIEW: wait without status change; DENY: `CANCELLED` without retry) are [PROPOSED] in docs/architecture/modules.md, Open Questions 3-4; no arrow is drawn. Gate: sprint task 5.10-09 (R-15).
-4. **[PROPOSED] `HOLD_PENDING` exits for other domain refusals** (risks.md R-19). §3.5.1 line 449 says other refusals or unknown results are retried/clarified by `reservationId`; whether a booking eventually lands in `FAILED` (or stays `HOLD_PENDING` until a Workflow-level deadline) is not fixed. Gate: ADR-010, task 4.8-02; sprint task 5.11-07.
+1. **[PROPOSED] Exits from `RECONCILIATION_REQUIRED` and entry guards** (risks.md R-17, R-20). Rows 25–29 in `booking-transitions.md` fix direct exits by resolved outcome with cancel-intent precedence. Still open: the exact entry threshold (§3.13 check schedule vs status flip) and the `RECONCILIATION_REQUIRED` + hold-expiry landing. Gate: ADR-010 «Booking Workflow, command outbox, relay, signals, cancellation arbitration и versioning» (sprint task 4.8-02, canonical transition table).
+2. **[PROPOSED] Terminal set** (risks.md R-18). `CANCELLED`, `EXPIRED` and `FAILED` are drawn terminal and `CONFIRMED` non-terminal; task 1.4-02 confirmed this set in the transition table and the forbidden-transition list. The spec still enumerates no terminal set. Gate: ADR-010, task 4.8-02.
+3. **[PROPOSED] Fraud `REVIEW`/`DENY` exits from `HOLD_PENDING`.** Row 24 draws `DENY → CANCELLED` (no hold, no retry) and `REVIEW` is recorded as a no-op in `booking-transitions.md` (no hold, no status change); both are [PROPOSED] drafts from docs/architecture/modules.md. Gate: sprint task 5.10-09 (R-15).
+4. **[PROPOSED] `HOLD_PENDING` exits for other domain refusals** (risks.md R-19, R-21). Row 23 draws other domain refusals (and unknown hold results after clarification) to `FAILED` once retry/clarification by `reservationId` is exhausted. The retry count and workflow deadline are not fixed. Gate: ADR-010, task 4.8-02; sprint task 5.11-07.
 5. **Replenishment rule (restated from sibling convention).** New ambiguities found by later tasks are appended to this section, each with a named gate; project-level risks and deviations are registered in docs/architecture/risks.md.

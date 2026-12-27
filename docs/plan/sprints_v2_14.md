@@ -530,7 +530,7 @@
 *Зависит от: 2.8 · задач: 13*
 
 - [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -756,7 +756,7 @@
 - [ ] **5.11-04** 🔍 Activity `Inventory.hold` с сохранённым `reservationId`, deadline 2 с. *Готово:* retry с тем же ID.
 - [ ] **5.11-05** 🔍 `HELD` и snapshot цены в Booking. *Готово:* атомарно.
 - [ ] **5.11-06** 🔍 `RESERVATION_CANCELLED` → `CANCELLED` без retry, units отменены. *Готово:* тест.
-- [ ] **5.11-07** 🔍 Прочий доменный отказ → `FAILED`, units отменены. *Готово:* тест.
+- [ ] **5.11-07** 🔍 Прочий доменный отказ → `FAILED`, units отменены. *Готово:* тест. (хвост R-21)
 - [ ] **5.11-08** 🔍 Неизвестный результат hold → уточнение по `reservationId`. *Готово:* второй hold не создаётся.
 - [ ] **5.11-09** 🔍 Падение после hold до фиксации Booking (сц. 20). *Готово:* результат восстановлен.
 - [ ] **5.11-10** 🔍 Таймер на `hold_expires_at`, затем опрос Inventory каждые 5 с. *Готово:* без прямого release.
