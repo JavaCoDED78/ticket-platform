@@ -94,7 +94,7 @@
 - [x] **1.4-01** Нарисовать state diagram Booking со всеми 11 статусами. *Готово:* все статусы раздела 5.1 достижимы.
 - [x] **1.4-02** Таблица переходов Booking: из, команда/событие, guard, в, побочные эффекты. *Готово:* терминальные статусы без исходящих регрессий. (хвост: state-booking OQ1, OQ2, OQ4; R-17, R-18, R-19)
 - [x] **1.4-03** Таблица конкурентных переходов Booking (pay, cancel, expiry, confirm). *Готово:* для каждой пары указан победитель. (хвост: R-22 — порядок cancel/expiry, R-23 — HTTP-статус pay при cancel)
-- [ ] **1.4-04** State diagram инвентаря Reserved Seating. *Готово:* все переходы раздела 3.4.3.
+- [x] **1.4-04** State diagram инвентаря Reserved Seating. *Готово:* все переходы раздела 3.4.3.
 - [ ] **1.4-05** State diagram инвентаря GA в терминах счётчиков. *Готово:* для каждого перехода указано, какие счётчики меняются.
 - [ ] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён.
 - [ ] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален.
