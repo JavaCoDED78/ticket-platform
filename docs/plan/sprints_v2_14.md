@@ -128,7 +128,7 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
@@ -326,16 +326,16 @@
 *Зависит от: 3.3 · задач: 12*
 
 - [ ] **3.4-01** 🔍 Инициализация RS-мест с JDBC batching, без `IDENTITY`. *Готово:* тест на большом зале, batch виден в статистике.
-- [ ] **3.4-02** 🔍 Инициализация GA-счётчика. *Готово:* `available = total`.
+- [ ] **3.4-02** 🔍 Инициализация GA-счётчика. *Готово:* `available = total`. (хвост: state-inventory-ga OQ2; R-28)
 - [ ] **3.4-03** 🔍 Идемпотентность по `(eventId, version)`. *Готово:* повторная публикация не меняет строки (сц. 16).
 - [ ] **3.4-04** Создание offer и новой версии при смене цены. *Готово:* старая версия не изменяется.
 - [ ] **3.4-05** Snapshot версии, валюты и суммы в reservation. *Готово:* смена цены не меняет существующий hold.
-- [ ] **3.4-06** 🔍 Увеличение GA-квоты. *Готово:* растёт только `available`.
-- [ ] **3.4-07** 🔍 Уменьшение GA-квоты только за счёт `available`. *Готово:* ниже занятой суммы отклоняется.
+- [ ] **3.4-06** 🔍 Увеличение GA-квоты. *Готово:* растёт только `available`. (хвост: state-inventory-ga OQ2; R-28)
+- [ ] **3.4-07** 🔍 Уменьшение GA-квоты только за счёт `available`. *Готово:* ниже занятой суммы отклоняется. (хвост: state-inventory-ga OQ2; R-28)
 - [ ] **3.4-08** 🔍 Атомарное закрытие продаж. *Готово:* после commit hold и allocate отклоняются.
 - [ ] **3.4-09** Освобождение активных `HELD` при закрытии отдельными идемпотентными командами. *Готово:* `ALLOCATED` не тронут.
-- [ ] **3.4-10** 🔍 `AVAILABLE → BLOCKED` и обратно для мест. *Готово:* из `HELD/SOLD` отклоняется. (хвост: state-inventory-rs OQ1, OQ5; R-24)
-- [ ] **3.4-11** 🔍 Block/unblock части GA-квоты. *Готово:* инвариант суммы сохраняется.
+- [ ] **3.4-10** 🔍 `AVAILABLE → BLOCKED` и обратно для мест. *Готово:* из `HELD/SOLD` отклоняется. (хвост: state-inventory-rs OQ1, OQ5; R-24) (хвост: state-inventory-ga OQ4, OQ7)
+- [ ] **3.4-11** 🔍 Block/unblock части GA-квоты. *Готово:* инвариант суммы сохраняется. (хвост: state-inventory-ga OQ3)
 - [ ] **3.4-12** Аудит квот, цен и блокировок с actor и reason. *Готово:* запись на каждую операцию.
 
 ### 3.5. Reserved Seating
@@ -360,10 +360,10 @@
 
 - [ ] **3.6-01** 🔍 Вставка reservation, command, outbox и `flush` до update счётчика. *Готово:* порядок SQL проверен тестом.
 - [ ] **3.6-02** 🔍 `hold`: условный update `available_quantity >= requested` последним действием. *Готово:* 0 строк → `SOLD_OUT` и rollback.
-- [ ] **3.6-03** 🔍 `allocate` HELD→ALLOCATED по счётчикам и reservation. *Готово:* повтор не двигает счётчик дважды.
-- [ ] **3.6-04** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* идемпотентно.
-- [ ] **3.6-05** 🔍 `release` HELD→AVAILABLE. *Готово:* идемпотентно.
-- [ ] **3.6-06** 🔍 Компенсационный release ALLOCATED и `returnToSale`. *Готово:* инвариант суммы сохраняется.
+- [ ] **3.6-03** 🔍 `allocate` HELD→ALLOCATED по счётчикам и reservation. *Готово:* повтор не двигает счётчик дважды. (хвост: state-inventory-ga OQ1; R-27)
+- [ ] **3.6-04** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27)
+- [ ] **3.6-05** 🔍 `release` HELD→AVAILABLE. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27)
+- [ ] **3.6-06** 🔍 Компенсационный release ALLOCATED и `returnToSale`. *Готово:* инвариант суммы сохраняется. (хвост: state-inventory-ga OQ1; R-27)
 - [ ] **3.6-07** 🔍 `release` неизвестного `reservationId` создаёт `CANCELLED` без изменения остатков (RS и GA). *Готово:* тест.
 - [ ] **3.6-08** 🔍 `hold` после этого возвращает `RESERVATION_CANCELLED`. *Готово:* резерв не создан (сц. 31).
 - [ ] **3.6-09** 🔍 Параллельные hold и release сериализуются unique `reservation_id`. *Готово:* повторяемый конкурентный тест.
@@ -919,7 +919,7 @@
 
 *Зависит от: 6.7 · задач: 4*
 
-- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2)
+- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6)
 - [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06)
 - [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06)
 - [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted. (закрывает R-06)
@@ -960,7 +960,7 @@
 - [ ] **7.4-04** 🔍 Unknown refund → inquiry по расписанию. *Готово:* билеты аннулированы, ресурс недоступен.
 - [ ] **7.4-05** 🔍 Неуспешный refund → кейс, без автопродажи. *Готово:* тест.
 - [ ] **7.4-06** 🔍 Успех → билеты `REFUNDED`. *Готово:* только из `CANCELLED`.
-- [ ] **7.4-07** 🔍 Затем `returnToSale`: `AVAILABLE` или `BLOCKED`. *Готово:* оба случая. (хвост: state-inventory-rs OQ2)
+- [ ] **7.4-07** 🔍 Затем `returnToSale`: `AVAILABLE` или `BLOCKED`. *Готово:* оба случая. (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6)
 - [ ] **7.4-08** 🔍 Компенсирующие ledger-проводки. *Готово:* баланс сходится.
 - [ ] **7.4-09** 🔍 Финальный статус Booking и history. *Готово:* тест.
 - [ ] **7.4-10** Алерт refund 1 ч, ручная очередь 24 ч. *Готово:* тест.
