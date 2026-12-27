@@ -129,7 +129,7 @@
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted.
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
-- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4)
+- [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
@@ -529,7 +529,7 @@
 
 *Зависит от: 2.8 · задач: 13*
 
-- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted.
+- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4)
 - [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
@@ -596,7 +596,7 @@
 
 - [ ] **5.1-01** 🔍 ADR-012: ledger accounts, minor units, exponent. *Готово:* Accepted. (закрывает R-04)
 - [ ] **5.1-02** 🔍 ADR-012: комиссия, округление, примеры проводок capture и refund. *Готово:* числовые примеры сходятся. (закрывает R-04)
-- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted.
+- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted. (хвост: module-dependencies OQ2)
 
 ### 5.2. Схема Payment
 
@@ -1009,7 +1009,7 @@
 
 *Зависит от: 7.6 · задач: 2*
 
-- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted.
+- [ ] **8.1-01** 🔍 ADR-016: Admin API, `reconciliation_cases`, аудит. *Готово:* Accepted. (хвост: module-dependencies OQ1)
 - [ ] **8.1-02** 🔍 ADR-016: four-eyes: какие действия требуют второго лица. *Готово:* список действий.
 
 ### 8.2. Отмена мероприятия
@@ -1055,7 +1055,7 @@
 
 *Зависит от: 8.3 · задач: 10*
 
-- [ ] **8.4-01** OpenAPI operations: список, карточка, retry, resolve, quarantine. *Готово:* contract tests.
+- [ ] **8.4-01** OpenAPI operations: список, карточка, retry, resolve, quarantine. *Готово:* contract tests. (хвост: module-dependencies OQ1)
 - [ ] **8.4-02** 🔍 Только `admin:operations`. *Готово:* негативные тесты.
 - [ ] **8.4-03** 🔍 Обязательные reason и audit trail. *Готово:* без reason отказ.
 - [ ] **8.4-04** 🔍 Действия только через публичные API владельцев. *Готово:* ArchUnit.
