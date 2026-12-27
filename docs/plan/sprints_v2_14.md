@@ -128,7 +128,7 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
@@ -311,7 +311,7 @@
 *Зависит от: 3.2 · задач: 10*
 
 - [ ] **3.3-01** 🔍 Domain enum статусов и функция допустимых переходов. *Готово:* unit-тест всей матрицы переходов.
-- [ ] **3.3-02** Command/result DTO: initialize, hold, allocate, confirmSold, release, returnToSale, availability. *Готово:* не содержат JPA-типов.
+- [ ] **3.3-02** Command/result DTO: initialize, hold, allocate, confirmSold, release, returnToSale, availability. *Готово:* не содержат JPA-типов. (хвост: state-inventory-rs OQ4; command names [PROPOSED]; R-26)
 - [ ] **3.3-03** Доменные результаты: `SOLD_OUT`, `SEAT_UNAVAILABLE`, `RESERVATION_CANCELLED`, `SALES_CLOSED`, `HOLD_EXPIRED`, `CONFLICT`. *Готово:* отделены от исключений транспорта.
 - [ ] **3.3-04** Entities и repositories inventory. *Готово:* `validate` проходит.
 - [ ] **3.3-05** Для заранее назначенных UUID реализовать `Persistable`. *Готово:* тест: `save` без лишнего `SELECT`.
@@ -334,7 +334,7 @@
 - [ ] **3.4-07** 🔍 Уменьшение GA-квоты только за счёт `available`. *Готово:* ниже занятой суммы отклоняется.
 - [ ] **3.4-08** 🔍 Атомарное закрытие продаж. *Готово:* после commit hold и allocate отклоняются.
 - [ ] **3.4-09** Освобождение активных `HELD` при закрытии отдельными идемпотентными командами. *Готово:* `ALLOCATED` не тронут.
-- [ ] **3.4-10** 🔍 `AVAILABLE → BLOCKED` и обратно для мест. *Готово:* из `HELD/SOLD` отклоняется.
+- [ ] **3.4-10** 🔍 `AVAILABLE → BLOCKED` и обратно для мест. *Готово:* из `HELD/SOLD` отклоняется. (хвост: state-inventory-rs OQ1, OQ5; R-24)
 - [ ] **3.4-11** 🔍 Block/unblock части GA-квоты. *Готово:* инвариант суммы сохраняется.
 - [ ] **3.4-12** Аудит квот, цен и блокировок с actor и reason. *Готово:* запись на каждую операцию.
 
@@ -919,7 +919,7 @@
 
 *Зависит от: 6.7 · задач: 4*
 
-- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06)
+- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2)
 - [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06)
 - [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06)
 - [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted. (закрывает R-06)
@@ -960,7 +960,7 @@
 - [ ] **7.4-04** 🔍 Unknown refund → inquiry по расписанию. *Готово:* билеты аннулированы, ресурс недоступен.
 - [ ] **7.4-05** 🔍 Неуспешный refund → кейс, без автопродажи. *Готово:* тест.
 - [ ] **7.4-06** 🔍 Успех → билеты `REFUNDED`. *Готово:* только из `CANCELLED`.
-- [ ] **7.4-07** 🔍 Затем `returnToSale`: `AVAILABLE` или `BLOCKED`. *Готово:* оба случая.
+- [ ] **7.4-07** 🔍 Затем `returnToSale`: `AVAILABLE` или `BLOCKED`. *Готово:* оба случая. (хвост: state-inventory-rs OQ2)
 - [ ] **7.4-08** 🔍 Компенсирующие ledger-проводки. *Готово:* баланс сходится.
 - [ ] **7.4-09** 🔍 Финальный статус Booking и history. *Готово:* тест.
 - [ ] **7.4-10** Алерт refund 1 ч, ручная очередь 24 ч. *Готово:* тест.
