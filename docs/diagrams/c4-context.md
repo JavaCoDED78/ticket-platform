@@ -16,21 +16,21 @@ System_Ext(psp, "PSP", "External payment provider (MVP: emulator)")
 System_Ext(keycloak, "Keycloak", "Identity provider (OIDC, JWT/JWKS)")
 System(platform, "Ticket & Event Platform", "Highload Ticket & Event Platform (MVP: Modular Monolith)")
 
-Rel(buyer, platform, "REST API: event search, booking, payment")
-Rel(organizer, platform, "REST API: events, venues, seats, prices, quotas; publish")
-Rel(admin, platform, "Admin API: reconciliation cases, operational actions (audit, four-eyes)")
-Rel(scanner, platform, "Ticket validation: token, gate/device ID")
-Rel(platform, psp, "Payment operations: authorize, capture, void, refund; status inquiry")
-Rel(psp, platform, "Payment result webhook (signature checked in Payment adapter)")
-Rel(buyer, psp, "3-D Secure challenge (browser redirect)")
-Rel(buyer, keycloak, "OIDC sign-in (Authorization Code + PKCE)")
-Rel(organizer, keycloak, "OIDC sign-in (Authorization Code + PKCE)")
-Rel(admin, keycloak, "OIDC sign-in (Authorization Code + PKCE)")
-Rel(scanner, keycloak, "OIDC sign-in (Authorization Code + PKCE)")
-Rel(platform, keycloak, "JWT validation via cached JWKS")
+Rel(buyer, platform, "REST API")
+Rel(organizer, platform, "REST API (catalog)")
+Rel(admin, platform, "Admin API")
+Rel(scanner, platform, "ticket validation")
+Rel(platform, psp, "payment operations")
+Rel(psp, platform, "webhook")
+Rel(buyer, psp, "3-D Secure challenge")
+Rel(buyer, keycloak, "OIDC sign-in")
+Rel(organizer, keycloak, "OIDC sign-in")
+Rel(admin, keycloak, "OIDC sign-in")
+Rel(scanner, keycloak, "OIDC sign-in")
+Rel(platform, keycloak, "JWKS validation")
 ```
 
-*OIDC sign-in is drawn per actor; Mermaid C4 does not support group endpoints.*
+*Edge labels are shortened for readability; the full description of every relationship with spec evidence is in the Relationships table below. OIDC sign-in is drawn per actor; Mermaid C4 does not support group endpoints.*
 
 ## Nodes
 
