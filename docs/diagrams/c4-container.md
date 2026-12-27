@@ -8,32 +8,33 @@ This document implements Sprint 1 task 1.3-02 (docs/plan/superpowers/sprint1_age
 C4Container
 title Ticket & Event Platform - C4 Container (MVP)
 
-Person(client, "Client", "Aggregated external user: Buyer, Organizer, Admin, Scanner (see the C4 Context diagram, task 1.3-01. Aggregation is [PROPOSED], Open Questions 3)")
+Person(client, "Client", "Aggregated external user (see C4 Context, task 1.3-01)")
 
 System_Boundary(platform, "Ticket & Event Platform") {
-    Container(api, "API Application", "Spring Boot", "External REST API, edge layer, security, runtime wiring (applications/ticket-platform-api). Built from the shared monorepo module set")
-    Container(worker, "Worker Application", "Spring Boot", "Temporal Workers, Command Dispatcher, Payment-event relay, webhook inbox handler, reconciliation jobs (applications/ticket-platform-worker). Built from the shared monorepo module set")
-    ContainerDb(postgres, "PostgreSQL", "PostgreSQL", "One cluster, one schema per module: catalog, inventory, booking (plus separate fraud schema), payment, ticketing, operations")
+    Container(api, "API Application", "Spring Boot", "External REST API, edge, security, wiring")
+    Container(worker, "Worker Application", "Spring Boot", "Temporal Workers, dispatcher, relay, inbox, reconciliation")
+    ContainerDb(postgres, "PostgreSQL", "PostgreSQL", "One schema per module; source of truth")
 }
 
-System_Ext(temporal, "Temporal", "Infrastructure executing long-lived processes, not the business source of truth")
-System_Ext(keycloak, "Keycloak", "Identity provider: OIDC/OAuth2, short-lived access JWT, cached JWKS")
-System_Ext(psp, "PSP emulator", "MVP payment provider: the adapter interface is mandatory, the first provider is the emulator")
+System_Ext(temporal, "Temporal", "Long-lived processes; not business state")
+System_Ext(keycloak, "Keycloak", "Identity provider (OIDC, JWKS)")
+System_Ext(psp, "PSP emulator", "MVP payment provider")
 
-Rel(client, api, "REST API: event search, booking, payment, catalog/quota management, Admin API, ticket validation", "REST over HTTPS (OpenAPI)")
-Rel(client, keycloak, "OIDC sign-in (Authorization Code + PKCE)", "OIDC over HTTPS")
-Rel(api, keycloak, "JWT validation via cached JWKS", "HTTPS (JWKS fetch)")
-Rel(api, postgres, "Business SQL: durable command recording (workflow_command_outbox), idempotency records, webhook inbox insert before 2xx", "SQL over JDBC [PROPOSED]")
-Rel(worker, postgres, "SQL: payment outbox relay polling, workflow_command_outbox dispatch, async webhook inbox processing, reconciliation jobs", "SQL over JDBC [PROPOSED]")
-Rel(worker, temporal, "Temporal Java SDK: task queue polling, Workflow start (workflowId = bookingId), Signals, dispatch confirmation", "Temporal Java SDK, wire gRPC [PROPOSED]")
-Rel(worker, psp, "Payment operations: authorize, capture, void, refund, status inquiry (executed in Activities, never inside a DB transaction)", "HTTPS")
-Rel(psp, api, "Payment result webhook: raw body bytes + signature headers (signature checked inside the Payment adapter)", "HTTPS webhook")
+Rel(client, api, "REST API: booking, catalog, admin, validation", "REST over HTTPS (OpenAPI)")
+Rel(client, keycloak, "OIDC sign-in", "OIDC over HTTPS")
+Rel(api, keycloak, "JWKS fetch", "HTTPS")
+Rel(api, postgres, "business SQL: outbox, idempotency, inbox", "SQL over JDBC [PROPOSED]")
+Rel(worker, postgres, "SQL: relay, dispatcher, inbox, reconciliation", "SQL over JDBC [PROPOSED]")
+Rel(worker, temporal, "task queue, start, signals", "Temporal Java SDK, wire gRPC [PROPOSED]")
+Rel(worker, psp, "authorize, capture, void, refund, inquiry", "HTTPS")
+Rel(psp, api, "payment webhook", "HTTPS webhook")
 ```
 
 *Footnotes:*
 
 - *The Client node aggregates the four Person nodes of the C4 Context diagram (Buyer, Organizer, Admin, Scanner); the aggregation is [PROPOSED] — see Open Questions 3.*
-- *The API→PostgreSQL edge merges the business-command writes and the durable webhook inbox insert (§3.6.3 lines 570-571); the Worker→PostgreSQL edge merges relay polling, Command Dispatcher reads, async webhook inbox processing and reconciliation jobs (§2.5 lines 184-189; §14.1 line 1844). Every purpose is listed in the edge labels and in the Relationships table.*
+- *Edge and node labels are shortened for readability; the full description of every relationship with spec evidence is in the Relationships table below, and every node detail is in the Nodes table.*
+- *The API→PostgreSQL edge merges the business-command writes and the durable webhook inbox insert (§3.6.3 lines 570-571); the Worker→PostgreSQL edge merges relay polling, Command Dispatcher reads, async webhook inbox processing and reconciliation jobs (§2.5 lines 184-189; §14.1 line 1844). Every purpose is listed in the Relationships table.*
 - *There is deliberately NO API→Temporal edge: the REST handler writes commands into `workflow_command_outbox` (PostgreSQL) and direct Signal sending from a REST handler after commit is forbidden (§3.5.1 line 456); the Worker's Command Dispatcher starts Workflows and sends Signals (§3.5.1 lines 446, 460; §2.5 lines 186-187).*
 - *Both applications are built from the same monorepo module set (§2.1 line 107; §13 line 1686); the six modules are not drawn at this level (task 1.3-03).*
 
