@@ -128,9 +128,9 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46) (хвост: seq-release-before-hold OQ2, OQ3) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ3) (хвост: seq-publish OQ5; R-44) (хвост: seq-publish OQ6; R-28)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46) (хвост: seq-release-before-hold OQ2, OQ3) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ3) (хвост: seq-publish OQ5; R-44) (хвост: seq-publish OQ6; R-28) (хвост: seq-purchase-rs/seq-purchase-ga recovery; R-66, R-67) (хвост: seq-publish recovery; R-68)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
-- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40) (хвост: seq-purchase-ga OQ1; R-31, R-34) (хвост: seq-unknown-authorize OQ1, OQ2, OQ3; R-55) (хвост: seq-unknown-capture OQ1, OQ3; R-56) (хвост: seq-3ds-return OQ1, OQ2, OQ3, OQ4; R-57) (хвост: seq-cancel-race OQ4; R-56) (хвост: seq-event-cancel OQ4, OQ9; R-40)
+- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40) (хвост: seq-purchase-ga OQ1; R-31, R-34) (хвост: seq-unknown-authorize OQ1, OQ2, OQ3; R-55) (хвост: seq-unknown-capture OQ1, OQ3; R-56) (хвост: seq-3ds-return OQ1, OQ2, OQ3, OQ4; R-57) (хвост: seq-cancel-race OQ4; R-56) (хвост: seq-event-cancel OQ4, OQ9; R-40) (хвост: seq-unknown-capture recovery; R-67) (хвост: seq-expiry-vs-allocate recovery; R-69) (хвост: seq-unknown-authorize recovery; R-72)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
 
@@ -138,7 +138,7 @@
 
 *Зависит от: 1.6 · задач: 13*
 
-- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер. (хвост: state-event OQ1, OQ2, OQ3; R-41, R-42, R-43) (хвост: seq-publish OQ1) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ4; R-42) (хвост: seq-publish OQ5; R-44) (хвост: seq-event-cancel OQ1, OQ5; R-43, R-41)
+- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер. (хвост: state-event OQ1, OQ2, OQ3; R-41, R-42, R-43) (хвост: seq-publish OQ1) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ4; R-42) (хвост: seq-publish OQ5; R-44) (хвост: seq-event-cancel OQ1, OQ5; R-43, R-41) (хвост: seq-publish recovery; R-68)
 - [ ] **1.7-02** Черновик OpenAPI `inventory` (операции организатора и read). *Готово:* проходит линтер, reserve наружу не выставлен.
 - [ ] **1.7-03** Черновик OpenAPI `booking` (create, get, pay, cancel). *Готово:* `202`, `statusUrl`, `Idempotency-Key`. (хвост R-23: HTTP-статус `pay` при записанном cancel) (хвост: seq-cancel-race OQ6; R-23)
 - [ ] **1.7-04** Черновик OpenAPI `payment` (get, webhook). *Готово:* webhook принимает сырое тело. (хвост: seq-3ds-return OQ3)
@@ -530,7 +530,7 @@
 *Зависит от: 2.8 · задач: 13*
 
 - [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14) (хвост: seq-booking-create OQ2; R-47) (хвост: seq-payment-result OQ1, OQ5; R-49) (хвост: seq-event-cancel OQ2, OQ3, OQ10; R-64, R-65)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39) (хвост: seq-booking-create OQ1; R-48) (хвост: seq-payment-result OQ3; R-50) (хвост: seq-unknown-authorize OQ2, OQ4) (хвост: seq-unknown-capture OQ2, OQ4) (хвост: seq-cancel-race OQ1, OQ2, OQ3, OQ5; R-58, R-59, R-60) (хвост: seq-refund-vs-validation OQ2; R-62) (хвост: seq-event-cancel OQ7, OQ9; R-62, R-60, R-40)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39) (хвост: seq-booking-create OQ1; R-48) (хвост: seq-payment-result OQ3; R-50) (хвост: seq-unknown-authorize OQ2, OQ4) (хвост: seq-unknown-capture OQ2, OQ4) (хвост: seq-cancel-race OQ1, OQ2, OQ3, OQ5; R-58, R-59, R-60) (хвост: seq-refund-vs-validation OQ2; R-62) (хвост: seq-event-cancel OQ7, OQ9; R-62, R-60, R-40) (хвост: seq-purchase-rs/seq-purchase-ga recovery; R-66) (хвост: seq-refund-vs-validation recovery; R-70)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -695,8 +695,8 @@
 
 *Зависит от: 5.6 · задач: 6*
 
-- [ ] **5.8-01** 🔍 Сохранение intent `VOID` для unknown authorize. *Готово:* идемпотентно. (хвост: seq-unknown-authorize OQ1; R-55)
-- [ ] **5.8-02** 🔍 Поздний успешный authorize при активном intent → `VOID`. *Готово:* тест. (хвост: seq-unknown-authorize OQ1; R-55)
+- [ ] **5.8-01** 🔍 Сохранение intent `VOID` для unknown authorize. *Готово:* идемпотентно. (хвост: seq-unknown-authorize OQ1; R-55) (хвост: seq-unknown-authorize recovery; R-69, R-72)
+- [ ] **5.8-02** 🔍 Поздний успешный authorize при активном intent → `VOID`. *Готово:* тест. (хвост: seq-unknown-authorize OQ1; R-55) (хвост: seq-unknown-authorize recovery; R-69)
 - [ ] **5.8-03** 🔍 Неуспешный authorize закрывает intent. *Готово:* `FAILED`.
 - [ ] **5.8-04** 🔍 Расписание inquiry 10 с, 30 с, 1, 2, 5 мин, далее 15 мин. *Готово:* сроки из конфигурации.
 - [ ] **5.8-05** Webhook в любой момент завершает ожидание. *Готово:* тест. (хвост: seq-3ds-return OQ2)
@@ -780,7 +780,7 @@
 - [ ] **5.13-03** 🔍 Decline → release hold и `FAILED`. *Готово:* тест.
 - [ ] **5.13-04** 🔍 Успешный authorize → `allocate`. *Готово:* гонка с expiry имеет один исход.
 - [ ] **5.13-05** 🔍 Allocate отклонён (expiry или закрытие продаж) → `VOID`. *Готово:* тест. (хвост: seq-expiry-vs-allocate OQ4; R-54) (хвост: seq-expiry-vs-allocate OQ5)
-- [ ] **5.13-06** 🔍 Поздний authorize после expiry → `VOID`, чужой резерв не тронут (сц. 13). *Готово:* тест. (хвост: seq-unknown-authorize OQ1, OQ4; R-55)
+- [ ] **5.13-06** 🔍 Поздний authorize после expiry → `VOID`, чужой резерв не тронут (сц. 13). *Готово:* тест. (хвост: seq-unknown-authorize OQ1, OQ4; R-55) (хвост: seq-expiry-vs-allocate recovery; R-69) (хвост: seq-unknown-capture recovery; R-72)
 - [ ] **5.13-07** 🔍 `capture` только после подтверждённого `ALLOCATED`. *Готово:* тест.
 - [ ] **5.13-08** 🔍 `UNKNOWN` capture держит `ALLOCATED` (сц. 7). *Готово:* release не вызывается.
 - [ ] **5.13-09** 🔍 Успешный capture → `confirmSold`. *Готово:* повтор идемпотентен.
@@ -805,7 +805,7 @@
 
 *Зависит от: 5.13 · задач: 10*
 
-- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09) (хвост: seq-validation OQ2)
+- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09) (хвост: seq-validation OQ2) (хвост: seq-validation recovery; R-71)
 - [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted. (закрывает R-09) (хвост: seq-validation OQ2)
 - [ ] **6.1-03** 🔍 Миграция `ticket_issuance_requests`. *Готово:* unique `ticketIssuanceId + booking_item_unit_id`.
 - [ ] **6.1-04** 🔍 Миграция `tickets` со статусом и token hash. *Готово:* unique `ticket_id`, индекс по hash. (хвост: state-ticket OQ1; R-38)
@@ -820,7 +820,7 @@
 
 *Зависит от: 6.1 · задач: 10*
 
-- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы. (хвост: state-ticket OQ1; R-38) (хвост: seq-refund-vs-validation OQ1, OQ6; R-61) (хвост: seq-validation OQ1, OQ3, OQ4, OQ6)
+- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы. (хвост: state-ticket OQ1; R-38) (хвост: seq-refund-vs-validation OQ1, OQ6; R-61) (хвост: seq-validation OQ1, OQ3, OQ4, OQ6) (хвост: seq-validation recovery; R-71)
 - [ ] **6.2-02** 🔍 Генерация случайного токена и хранение только hash. *Готово:* в БД нет открытого токена.
 - [ ] **6.2-03** 🔍 Подпись с `key_id` (если выбрана в ADR-013), секрет из secret store. *Готово:* секрета нет в Git и БД.
 - [ ] **6.2-04** Проверить по ADR-013, как владелец получает QR повторно, не храня токен открыто. *Готово:* способ описан и протестирован.
@@ -946,7 +946,7 @@
 - [ ] **7.3-03** 🔍 Cancel после authorize до capture → `VOID`, release только после результата. *Готово:* тест.
 - [ ] **7.3-04** 🔍 Cancel при отправленном/unknown capture → `ALLOCATED` сохраняется (сц. 25). *Готово:* тест. (хвост: seq-unknown-capture OQ4) (хвост: seq-cancel-race OQ1; R-58)
 - [ ] **7.3-05** 🔍 Capture успешен → сначала `SOLD`, затем refund. *Готово:* тест.
-- [ ] **7.3-06** 🔍 Capture отклонён → void/release в допустимом порядке. *Готово:* тест. (хвост: seq-unknown-capture OQ1; R-56) (хвост: seq-cancel-race OQ3, OQ4; R-60) (хвост: seq-refund-vs-validation OQ2; R-62) (хвост: seq-event-cancel OQ7, OQ9; R-62, R-60)
+- [ ] **7.3-06** 🔍 Capture отклонён → void/release в допустимом порядке. *Готово:* тест. (хвост: seq-unknown-capture OQ1; R-56) (хвост: seq-cancel-race OQ3, OQ4; R-60) (хвост: seq-refund-vs-validation OQ2; R-62) (хвост: seq-event-cancel OQ7, OQ9; R-62, R-60) (хвост: seq-refund-vs-validation recovery; R-70)
 - [ ] **7.3-07** 🔍 Cancel во время issuance → сначала результат issuance. *Готово:* нет параллельного потока.
 - [ ] **7.3-08** 🔍 Переход в `CONFIRMED` только без intent отмены (сц. 33). *Готово:* 100 повторов.
 

@@ -220,6 +220,22 @@ covered by orders 1 and 2.
 - Both orders are drawn generically for Reserved Seating and General Admission: a GA order of quantity `N` has `N` tickets, the race is per ticket, the annulment guard is per order (spec §3.7, §5.5).
 - No code is written here; this document is a design input for ADR-010 (task 4.8-02), ADR-015 (task 7.1-03) and tasks 6.2-01, 7.3-06.
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Booking intent transaction — `CONFIRMED → CANCEL_REQUESTED` plus `START_REFUND` outbox entry and aggregate version, atomically (§3.5.4, §4.5) | After commit, before annulment / validation race | Booking Workflow | Re-reads `CANCEL_REQUESTED` by `bookingId` + version; no second intent is written | Version guard | Exactly one refund intent per `bookingId` |
+| 2 | Validation winner — conditional atomic `ISSUED → USED`, only the winner gets `ACCEPTED` (§4.6, §3.7) | After `USED` commit, before audit | Ticketing | Re-checks by `ticket_id`: already `USED`, a repeat validation is rejected read-only (§3.7 lines 629–630) | Conditional guard on `ticket_id` + version | At most one `USED` per ticket (§11.2 scenario 28) |
+| 3 | Annulment before refund — order-level "no ticket of the order is `USED`" check and `ISSUED → CANCELLED` for all order tickets in one Ticketing transaction (§4.5) | After annulment commit, before the refund call | Booking Workflow | Resumes the refund from the committed annulment by `bookingId`; annulment is the precondition (§4.5 line 890) | Atomic Ticketing transaction; `USED` blocks annulment | Annulment before refund, all tickets atomically |
+| 4 | Refund — sent only after annulment, own `paymentOperationId` linked to the original capture (§4.5) | After `REFUND_SENT`, before PSP call / result | Payment | Inquiry by the same refund `paymentOperationId`; timeout → `UNKNOWN`, never `FAILED` (§3.6.1 line 548; §4.5 line 914) | Own refund `paymentOperationId` + idempotency key | Refund only after annulment |
+| 5 | Ticket `REFUNDED` — only from `CANCELLED`, only on a reliably successful refund (§4.5, §5.4) | After `REFUNDED`, before Booking `CANCELLED` | Booking Workflow | Re-reads the ticket state; validation against a `REFUNDED` ticket is rejected read-only (§3.7 line 629) | Terminal `REFUNDED` state | `REFUNDED` never returns to `VALID` |
+| 6 | Booking `CANCELLED` — only after a successful refund; Inventory returns to sale only after refund and annulment (§4.5) | After refund success, before `CANCELLED` | Booking Workflow | Re-applies `CANCELLED` on the same `bookingId` once the refund is confirmed (§5.1 line 937) | Same `bookingId`; `CANCELLED` terminal | No `CANCELLED` without a successful refund |
+| — | Transaction rolls back (no commit) | Before any commit | Caller | No intent / annulment / refund record exists; the order is retried from the decision point (§4.5) | Same `bookingId` / `ticket_id` | No partial annulment |
+
+Who resumes the refund after a crash between the annulment commit and `REFUND_SENT` is not fixed — risks.md R-70. Validation after `REFUNDED` is a read-only rejection, not a recovery path.
+
 ## Open Questions
 
 1. **Loser code for a scan of a `CANCELLED`/`REFUNDED` ticket.** §4.6 fixes `ALREADY_USED` or another domain refusal but names no code for a ticket that left `ISSUED` by annulment. Drawn as `[PROPOSED]` domain refusal. Gate: task 1.7-05, task 6.2-01. Recorded as R-61.

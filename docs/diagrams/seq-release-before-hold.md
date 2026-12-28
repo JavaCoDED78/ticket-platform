@@ -104,7 +104,21 @@ In the release-wins order (main line rows 1-5 and concurrent rows C1-C4) seats a
 - **Generic caller, not a named sweeper.** The spec names no initiator for a `release` against an unknown `reservationId`; the diagram uses a generic `Release caller` (decision D2, Open Question 1). The expiry sweeper is drawn in task 1.5-06, not here.
 - **No `HOLD_ACTIVE`.** The hold status is `HELD` (risks.md R-11, resolved). The tombstone status is the reservation-level `CANCELLED` of `state-reservation.md` row 2, not a resource state.
 - **Other refusals are different.** Only `RESERVATION_CANCELLED` forbids retry; other domain refusals and unknown hold results are retried or clarified by `reservationId` (§3.5.1 line 449, `state-booking.md` row 23).
-- **Out of scope here, by design:** Fraud Check before `hold` (1.5-01), pay/authorize/allocate (1.5-01), expiry vs allocate race (1.5-06), unknown authorize/capture (1.5-07, 1.5-08), cancel arbitration (1.5-11) and recovery after a crash at each commit (1.5-16).
+- **Out of scope here, by design:** Fraud Check before `hold` (1.5-01), pay/authorize/allocate (1.5-01), expiry vs allocate race (1.5-06), unknown authorize/capture (1.5-07, 1.5-08), cancel arbitration (1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Inventory tombstone — `inventory_reservations` header `CANCELLED`, no seat/counter change (release wins) | After tombstone commit, before `hold` | Booking Workflow | `hold` with the same `reservationId` is rejected `RESERVATION_CANCELLED`; no retry — Booking → `CANCELLED` (§3.4.3 line 380; §3.5.1 line 449) | Unique `reservation_id`; first insert wins | Seats/counters unchanged (§11.2 scenario 31) |
+| 2 | Inventory `hold` insert — `HELD`, `AVAILABLE → HELD` (hold wins, C6) | After hold commit, before `release` | Release caller | `release` reads the committed `HELD` state and applies the ordinary `HELD → AVAILABLE` guard (§3.4.3 line 372) | Conditional guard on status + `reservationId` | Exactly one movement each way |
+| 3 | Normal `release` — `HELD → AVAILABLE` (hold-wins order, C8) | After release commit | Release caller | Repeat `release` returns the stored result; no second tombstone (§5.3 line 972; §6.2 line 1043) | Same idempotency key + payload | No new `hold` with this `reservationId` (§5.5 line 993) |
+| 4 | Booking `CANCELLED` + unit deactivation (row 6) | After `RESERVATION_CANCELLED` refusal, before commit | Booking Workflow | Re-applies `CANCELLED` on the same `bookingId`; no hold retry (§3.5.1 line 449) | Same `bookingId` | `HOLD_PENDING → CANCELLED` only, no pay/authorize/allocate |
+| — | Transaction rolls back (no commit) | Before any commit | Caller / Workflow | No tombstone and no reservation exist; the first command to insert wins the race again (§3.4.3 line 380) | Unique `reservation_id` serializes the race | No partial insert |
+
+Atomicity of Booking `CANCELLED` + unit deactivation is [PROPOSED] (Open Question 3); recovery assumes the pair is re-applied together on the same `bookingId`.
 
 ## Open Questions
 

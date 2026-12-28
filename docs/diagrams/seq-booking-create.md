@@ -90,7 +90,19 @@ If Commit boundary 1 committed, a `START` command exists and the Dispatcher will
 - **Dispatcher is a Worker runtime.** The Command Dispatcher runs in the Worker Application (§3.5.1 line 460), not in the REST handler; lag is observable through `workflow_command_outbox_lag` and `outbox_oldest_event_age` with alerts — a silent stall is not allowed.
 - **Transient errors are retried, not marked.** The Dispatcher retries temporary errors and keeps `attempt_count`, `next_attempt_at` and `last_error` on the row (§3.5.1 lines 458, 460); only Temporal confirmation marks the command processed.
 - **No `HOLD_ACTIVE`.** The created order is `HOLD_PENDING`, then `HELD` after the hold (risks.md R-11, resolved; tasks 1.5-01, 1.5-02).
-- **Out of scope here, by design:** Fraud Check and Inventory hold (1.5-01, 1.5-02), the Payment-result relay (1.5-04), release-before-hold and expiry/allocate races (1.5-05, 1.5-06), unknown authorize/capture (1.5-07, 1.5-08), 3-D Secure (1.5-09, 1.5-10), cancel arbitration (1.5-11) and recovery tables after a crash at each commit (1.5-16).
+- **Out of scope here, by design:** Fraud Check and Inventory hold (1.5-01, 1.5-02), the Payment-result relay (1.5-04), release-before-hold and expiry/allocate races (1.5-05, 1.5-06), unknown authorize/capture (1.5-07, 1.5-08), 3-D Secure (1.5-09, 1.5-10), cancel arbitration (1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Booking creation — `HOLD_PENDING`, `bookingId`, `reservationId`, request hash, `START` in `workflow_command_outbox` (GA: N `booking_item_units` `PENDING`) | After commit, before Dispatcher dispatch | Command Dispatcher | Picks up the durable `START` by lease/conditional update; expired `lease_until` is picked up by another instance or after restart (§3.5.1 line 460) | `workflowId = bookingId`, `REJECT_DUPLICATE`; repeat start → `AlreadyStarted`, then check existing Workflow (§3.5.1 line 462) | Exactly one Workflow per `bookingId`; no command without commit (§11.2 scenario 19) |
+| 2 | `START` marked processed (conditional update after Temporal confirmation) | After confirmation, before marking | Command Dispatcher | Re-reads the unmarked record after lease expiry, retries the start, gets `AlreadyStarted`, checks the existing Workflow, then marks (§3.5.1 lines 460, 462) | Same `command_id`; processed only after confirmation | No second business process for one `bookingId` |
+| — | Transaction rolls back (no commit) | Before any commit | Client | Retries `POST /bookings` with the same `Idempotency-Key`; no order and no command exist (§6.7.1 line 1125) | Same key + hash → stored result; different hash → conflict | No partial order (§3.5.1 line 445) |
+
+Terminal-Booking handling of the `START` record is not fixed (Open Question 1, risks.md R-48) and is not drawn as a recovery path here.
 
 ## Open Questions
 

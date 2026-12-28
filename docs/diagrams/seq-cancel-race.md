@@ -385,6 +385,22 @@ and 4.
 - No code is written here; this document is a design input for
   ADR-004 (1.6-04), ADR-010 (4.8-02) and tasks 7.3-04, 7.3-06, 5.13-10.
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Booking intent transaction — cancel intent, aggregate version and outbox entry commit atomically in every branch (§3.5.1, §3.5.4) | After commit, before Inventory/Payment compensation | Booking Workflow | Re-reads the committed intent by `bookingId` + version and runs only the branch the intent prescribes (§3.5.4) | Aggregate version guard; duplicate `cancel` re-uses `requestId` (§3.5.4 line 503) | Exactly one of cancel / capture wins (§11.2 scenario 21) |
+| 2 | Inventory `release` — only on a reliable result (reliable `VOID` or reliable refusal), never on `UNKNOWN` (§4.5) | After release commit, before `VOID` / final state | Booking Workflow | Re-queries by `reservationId`; compensates only on a confirmed release (§3.4.3 line 372) | Guard: `HELD`, `reservationId` | No compensation on `UNKNOWN` |
+| 3 | `VOID` reliable result — only after a reliable authorize success or a reliable capture failure (§3.5.4) | After decision, before/during `VOID` | Payment | Re-checks `VOID` by its own `paymentOperationId`; repeat returns the stored result (§3.6.1 lines 544, 552) | Distinct void ID linked to the authorize | `VOID` only on a reliable outcome |
+| 4 | `confirmSold` — `ALLOCATED → SOLD` before any refund when capture is reliably confirmed (§3.5.4) | After `SOLD`, before `START_REFUND` | Booking Workflow | Continues to the refund path on the confirmed `SOLD`; `confirmSold` is idempotent (§5.3 line 972) | `reservationId` + capture `paymentOperationId` | Sale fixed before any refund |
+| 5 | `START_REFUND` transaction — `CONFIRMED → CANCEL_REQUESTED` plus outbox entry; `CANCELLED` only after a successful refund (§3.5.4, §4.5) | After commit, before annulment | Booking Workflow | Re-reads `CANCEL_REQUESTED` and proceeds to annulment; no second intent is written (§3.5.4) | Version guard | `CANCELLED` only after a successful refund |
+| 6 | Ticket annulment before refund — `ISSUED → CANCELLED` atomically for all order tickets, only when no ticket is `USED` (§4.5) | After annulment, before the refund call | Booking Workflow | Re-reads the annulled state by `bookingId`; the refund follows only the committed annulment (§4.5 line 890) | Atomic Ticketing transaction; `USED` blocks annulment | Annulment before refund, all tickets atomically |
+| — | Transaction rolls back (no commit) | Before any commit | Booking Workflow | No intent / release / annulment exists; the branch is re-evaluated from the committed state (§3.5.4) | Same `bookingId` / `requestId` | No partial compensation |
+
+Cancel-initiator / compensation-initiator ownership is [PROPOSED] (Open Question 3) — recovery follows the drawn `Booking Workflow` actor, not a fixed owner.
+
 ## Open Questions
 
 1. **Unknown authorize + cancel intent vs TTL expiry.** When the cancel
