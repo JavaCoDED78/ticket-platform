@@ -98,7 +98,7 @@
 - [x] **1.4-05** State diagram инвентаря GA в терминах счётчиков. *Готово:* для каждого перехода указано, какие счётчики меняются. (хвост: state-inventory-ga OQ1–OQ7; R-27, R-28)
 - [x] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён. (хвост: state-reservation OQ1–OQ7; R-29)
 - [x] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален. (хвост: state-payment OQ1–OQ6; R-30, R-31, R-32, R-33, R-34)
-- [ ] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow.
+- [ ] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow. (хвост: state-payment-operation OQ1–OQ5; R-30, R-33, R-35, R-36, R-37)
 - [ ] **1.4-09** State diagram Ticket: `ISSUED/USED/CANCELLED/REFUNDED`. *Готово:* `USED` не переходит в `CANCELLED` автоматически.
 - [ ] **1.4-10** State diagram Event: `DRAFT→PUBLISHING→ON_SALE→SALES_CLOSED/CANCELLED`. *Готово:* переходы и инициаторы указаны.
 
@@ -130,7 +130,7 @@
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
-- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34)
+- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
 
@@ -596,7 +596,7 @@
 
 - [ ] **5.1-01** 🔍 ADR-012: ledger accounts, minor units, exponent. *Готово:* Accepted. (закрывает R-04)
 - [ ] **5.1-02** 🔍 ADR-012: комиссия, округление, примеры проводок capture и refund. *Готово:* числовые примеры сходятся. (закрывает R-04)
-- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted. (хвост: module-dependencies OQ2) (хвост: state-payment OQ2; R-31)
+- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted. (хвост: module-dependencies OQ2) (хвост: state-payment OQ2; R-31) (хвост: state-payment-operation OQ1–OQ4; R-30, R-35, R-36, R-37)
 
 ### 5.2. Схема Payment
 
@@ -640,7 +640,7 @@
 
 - [ ] **5.4-01** Application contract и DTO: authorize, capture, void, refund, getPaymentStatus, getOperationStatus, handleProviderWebhook. *Готово:* без JPA-типов.
 - [ ] **5.4-02** 🔍 Матрица переходов Payment. *Готово:* unit-тест.
-- [ ] **5.4-03** 🔍 Матрица переходов PaymentOperation без регресса. *Готово:* unit-тест.
+- [ ] **5.4-03** 🔍 Матрица переходов PaymentOperation без регресса. *Готово:* unit-тест. (хвост: state-payment-operation OQ2, OQ4; R-35, R-37)
 - [ ] **5.4-04** 🔍 Идемпотентное создание операции: тот же ключ+hash → прежний результат. *Готово:* другой hash = conflict.
 - [ ] **5.4-05** 🔍 Транзакция 1: `CREATED/SENT` до сетевого вызова. *Готово:* запись переживает падение.
 - [ ] **5.4-06** 🔍 Вызов PSP вне транзакции БД. *Готово:* тест: нет открытого соединения во время вызова.
