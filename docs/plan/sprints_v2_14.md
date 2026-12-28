@@ -109,7 +109,7 @@
 - [x] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
 - [x] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units. (хвост: seq-purchase-ga OQ1–OQ5; R-15, R-16, R-31, R-34, R-39, R-45, R-46)
 - [x] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries. (хвост: seq-booking-create OQ1–OQ3; R-18, R-47, R-48)
-- [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5.
+- [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5. (хвост: seq-payment-result OQ1, OQ3; R-49, R-50)
 - [ ] **1.5-05** Диаграмма: release раньше hold. *Готово:* результат `RESERVATION_CANCELLED` без retry.
 - [ ] **1.5-06** Диаграмма: гонка expiry vs allocate. *Готово:* ровно один победитель.
 - [ ] **1.5-07** Диаграмма: unknown authorize и поздний `VOID`. *Готово:* ресурс освобождается только по TTL.
@@ -529,8 +529,8 @@
 
 *Зависит от: 2.8 · задач: 13*
 
-- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14) (хвост: seq-booking-create OQ2; R-47)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39) (хвост: seq-booking-create OQ1; R-48)
+- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14) (хвост: seq-booking-create OQ2; R-47) (хвост: seq-payment-result OQ1, OQ5; R-49)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39) (хвост: seq-booking-create OQ1; R-48) (хвост: seq-payment-result OQ3; R-50)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
