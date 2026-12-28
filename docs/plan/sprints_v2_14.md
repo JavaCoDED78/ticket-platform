@@ -108,7 +108,7 @@
 
 - [x] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
 - [x] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units. (хвост: seq-purchase-ga OQ1–OQ5; R-15, R-16, R-31, R-34, R-39, R-45, R-46)
-- [x] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries. (хвост: seq-booking-create OQ1–OQ3; R-18, R-47)
+- [x] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries. (хвост: seq-booking-create OQ1–OQ3; R-18, R-47, R-48)
 - [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5.
 - [ ] **1.5-05** Диаграмма: release раньше hold. *Готово:* результат `RESERVATION_CANCELLED` без retry.
 - [ ] **1.5-06** Диаграмма: гонка expiry vs allocate. *Готово:* ровно один победитель.
@@ -529,8 +529,8 @@
 
 *Зависит от: 2.8 · задач: 13*
 
-- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39)
+- [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14) (хвост: seq-booking-create OQ2; R-47)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39) (хвост: seq-booking-create OQ1; R-48)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -564,13 +564,13 @@
 
 - [ ] **4.10-01** 🔍 Выборка команд с lease и conditional update. *Готово:* два экземпляра не берут одну команду.
 - [ ] **4.10-02** 🔍 Строгий порядок по `booking_id`. *Готово:* следующая не уходит раньше предыдущей.
-- [ ] **4.10-03** 🔍 `START`: `WorkflowId = bookingId`, `REJECT_DUPLICATE`. *Готово:* второго процесса нет.
-- [ ] **4.10-04** 🔍 Проверка терминального статуса Booking перед `START`. *Готово:* терминальный не запускается.
-- [ ] **4.10-05** 🔍 Обработка `AlreadyStarted` после проверки Workflow. *Готово:* команда закрывается.
+- [ ] **4.10-03** 🔍 `START`: `WorkflowId = bookingId`, `REJECT_DUPLICATE`. *Готово:* второго процесса нет. (хвост: seq-booking-create OQ2; R-47)
+- [ ] **4.10-04** 🔍 Проверка терминального статуса Booking перед `START`. *Готово:* терминальный не запускается. (хвост: seq-booking-create OQ1; R-48)
+- [ ] **4.10-05** 🔍 Обработка `AlreadyStarted` после проверки Workflow. *Готово:* команда закрывается. (хвост: seq-booking-create OQ2; R-47)
 - [ ] **4.10-06** Отправка Signal с `command_id`. *Готово:* payload без PII.
 - [ ] **4.10-07** 🔍 `dispatched_at` только после подтверждения Temporal. *Готово:* при ошибке команда остаётся.
-- [ ] **4.10-08** Retry с backoff, `attempt_count`, `next_attempt_at`, `last_error`. *Готово:* тест.
-- [ ] **4.10-09** 🔍 Перехват команд с истёкшим `lease_until`. *Готово:* тест с убитым dispatcher.
+- [ ] **4.10-08** Retry с backoff, `attempt_count`, `next_attempt_at`, `last_error`. *Готово:* тест. (хвост: seq-booking-create OQ3)
+- [ ] **4.10-09** 🔍 Перехват команд с истёкшим `lease_until`. *Готово:* тест с убитым dispatcher. (хвост: seq-booking-create OQ3)
 - [ ] **4.10-10** Поведение при недоступном Temporal. *Готово:* команды копятся и доставляются после восстановления.
 - [ ] **4.10-11** 🔍 Падение после commit Booking до старта Workflow (сц. 19). *Готово:* запуск восстановлен.
 - [ ] **4.10-12** Метрика `workflow_command_outbox_lag`. *Готово:* растёт при остановленном dispatcher.
