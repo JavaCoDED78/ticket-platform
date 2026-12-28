@@ -96,6 +96,21 @@ sequenceDiagram
 - **Money follows the winner.** Winning `allocate` → `capture` path. Losing `allocate` after a reliable `authorize` → `VOID` (§3.4.4 line 394). `ALLOCATED` is never released by the expiry `release` (status guard).
 - **Database time only.** Both guards read `database_now()` inside the Inventory transaction; application-clock skew cannot create a second winner.
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| A1 | Order A — sweeper `release` commits first: `HELD → AVAILABLE` (§3.4.4 line 388) | After release commit, before `allocate` is evaluated | Booking Workflow | Queries Inventory by `reservationId` and receives the confirmed release (§3.4.4 line 396); `allocate` is then rejected 0 rows, no retry (§3.4.4 line 390) | Guard: `status = HELD`, `reservationId`, `hold_expires_at <= database_now()` | Exactly one winner (§11.2 scenario 4) |
+| A2 | Order A — `VOID` after reliable authorize success with the hold gone (§3.4.4 line 394) | After the rejection, before/during `VOID` | Payment | Re-checks `VOID` by its own `paymentOperationId`; repeat returns the stored result (§3.6.1 lines 544, 552) | Distinct void ID linked to the authorize | Losing `allocate` after reliable `authorize` → `VOID` |
+| A3 | Order A — Booking `EXPIRED` only after confirmed `release` (§3.4.4 line 396) | After confirmed release, before `EXPIRED` commit | Booking Workflow | Re-queries by `reservationId` every 5 s (sweeper period, §3.13 line 785) and lands `EXPIRED` again | Same `reservationId` | `EXPIRED` only after confirmed release |
+| B1 | Order B — `allocate` commits first: `HELD → ALLOCATED` (§3.4.4 line 390) | After `ALLOCATED`, before `capture` | Booking Workflow | Continues to `capture` on the confirmed `ALLOCATED`; the sweeper's conditional `release` then matches 0 rows and is a no-op skip (§3.4.4 line 390) | Guard: `status = HELD`, `reservationId`, `hold_expires_at > database_now()`, sales open | `ALLOCATED` is never released by expiry |
+| B2 | Order B — sweeper `release` matches 0 rows (no-op) | After the no-op | Sweeper | Does not re-issue `release` against an `ALLOCATED` resource [PROPOSED] (Open Question 2) | Status guard `HELD` | No second winner |
+| — | Transaction rolls back (no commit) | Before any commit | Sweeper / Workflow | No transition exists; the other side's conditional update is re-evaluated by its guard (§3.4.4 lines 388, 390) | Same `reservationId`; database time only | No partial `HELD → ALLOCATED` / `HELD → AVAILABLE` |
+
+Who re-executes `VOID` if the Workflow crashes between the rejected `allocate` and the `VOID` is not fixed — Open Question 4, risks.md R-54 / R-69. Durability of the `VOID` intent in this order is [PROPOSED] in this diagram.
+
 ## Open Questions
 
 1. **Allocate-loser result.** §3.4.4 line 390 fixes that `allocate` is rejected when the hold is no longer valid, but no domain error code / result shape is named for "released or expired while `allocate` was in flight" (cf. §5.3 checks, line 972). [PROPOSED] in this diagram: rejected, "hold no longer valid", no retry. Blocks task 3.5-06 and the 3.8-05 test's expected loser outcome. → ADR-008 (3.1-01).

@@ -76,6 +76,23 @@ sequenceDiagram
 - Refund after a successful capture — §4.5; task 1.5-12.
 - Manual reconciliation work queue and `reconciliation_cases` — §3.12; sprint tasks 8.3-01, 8.3-12.
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+† Commit points derived from the diagram steps and §3.6.1/§4.4.2 — this file had no `## Commit boundaries` section; derivation is provisional pending ADR-004 (task 1.6-04). See risks.md R-67.
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1† | Capture `SENT` — operation created with its own `paymentOperationId`, `SENT` recorded before the PSP call | After `SENT`, before/during PSP call | Payment | Re-check by `getOperationStatus` on the same `paymentOperationId`; a timeout never creates a new ID (§3.6.1 line 548, §3.13 line 792) | Same `paymentOperationId` + idempotency key; no resend of `capture` | No duplicate capture (§11.2 scenario 7) |
+| 2† | `UNKNOWN` mark on timeout | After `UNKNOWN`, before first inquiry | Payment (inquiry schedule) | Inquiry on the §3.13 schedule: 10 s, 30 s, 1, 2, 5 min, then every 15 min; webhook may resolve at any time (§3.13 line 792; §4.4.2 line 872) | Same `paymentOperationId`; `UNKNOWN` is not `FAILED` | Resource stays `ALLOCATED` (§4.4.2 lines 869–870) |
+| 3† | Reliable result record — `SUCCEEDED` / `FAILED` from webhook inbox or inquiry, with Outbox Event in one Payment transaction | After result record, before Workflow learns it | Payment relay → Booking inbox → Dispatcher | At-least-once relay (§2.5); Booking records `PAYMENT_RESULT` idempotently by `eventId`; Dispatcher Signals by `command_id` (§2.5 lines 184–187) | `eventId` unique in inbox; Workflow drops repeat Signal by `command_id` | No second effect from a duplicate delivery (§2.4) |
+| 4† | `confirmSold` → `SOLD` (success branch) | After capture `SUCCEEDED`, before `confirmSold` | Booking Workflow | Retry `confirmSold` by `reservationId` + capture `paymentOperationId`; only a reliably confirmed capture moves Inventory (§3.5.3 line 485) | Idempotent `confirm` command (§5.3 line 972) | `SOLD` only on confirmed capture (§11.2 scenario 7) |
+| 5† | `VOID` of the authorize — own `paymentOperationId`, `SENT` before the PSP call (failure branch) | After reliable capture failure, before/during `VOID` | Payment | Re-check `VOID` by its own `paymentOperationId`; inquiry by the same ID (§3.6.1 line 552) | Distinct `paymentOperationId` linked to the authorize; own idempotency key | Compensation only on reliable failure (§4.5) |
+| 6† | `release` → `AVAILABLE` (failure branch) | After `VOID` succeeded / capture reliably failed, before `release` | Booking Workflow | Retry `release` by `reservationId` with the guard: capture reliably failed or `VOID` succeeded (§3.4.3 line 373) | Conditional guard on status + `reservationId`; repeat returns stored result | No release on `UNKNOWN`; `ALLOCATED` never expires (§4.4.2 line 876) |
+
+Escalation does not change the landings: alert at 15 min, manual queue at 1 h for `capture` `UNKNOWN` (§3.13 line 797); opening a reconciliation case does not cancel automatic checks (§3.12 line 772). Who owns the inquiry after the manual queue takes over is not fixed — Open Question 3, risks.md R-72.
+
 ## Open Questions
 
 1. **Compensation order on a reliable capture failure.** §3.5.4 (line 506) and §4.5 (line 889) fix `void`/`release` compensations but not their order, and §3.4.3 (line 373) allows `release` on a reliably failed capture alone. The diagram draws [PROPOSED] `VOID` of the authorize first, then `release`; whether the `VOID` is required at all, and whether `release` may precede it, is not fixed. Gate: ADR-004 (task 1.6-04) and task 5.13-10. Registered in `docs/architecture/risks.md` as R-56.

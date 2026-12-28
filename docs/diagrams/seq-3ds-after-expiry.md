@@ -126,7 +126,21 @@ The `VOID` execution (rows 19–21) is an external call outside any transaction:
 - **Generic resource.** One reservation stands for an RS seat or a GA quantity; the `HELD → AVAILABLE` movement and the `reservationId` guard are the same in both models (§3.4.4 lines 388, 392).
 - **Challenge and browser return are task 1.5-09.** The precondition starts at an active `REQUIRES_ACTION`; the challenge, `actionUrl` and return re-read are drawn there, not repeated here.
 - **Payment-result return is simplified.** The `Payment → Workflow` arrows are typed application-interface calls; the durable §2.5 relay (`outbox_events` → relay → Booking inbox → `PAYMENT_RESULT` → Dispatcher Signal) is drawn in full in task 1.5-04, not here.
-- **Out of scope here, by design:** the challenge and browser return (task 1.5-09), the timeout-based unknown authorize (task 1.5-07), `capture` / `SOLD` / issuance / `CONFIRMED` (task 1.5-01), cancel during challenge (task 1.5-11) and recovery tables after a crash at each commit (task 1.5-16).
+- **Out of scope here, by design:** the challenge and browser return (task 1.5-09), the timeout-based unknown authorize (task 1.5-07), `capture` / `SOLD` / issuance / `CONFIRMED` (task 1.5-01), cancel during challenge (task 1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Inventory `release` — `HELD → AVAILABLE` by the sweeper after `hold_expires_at <= database_now()` | After release commit, before Booking `EXPIRED` | Booking Workflow | Re-queries by `reservationId` every 5 s (sweeper period) and lands `EXPIRED` only after a confirmed release (§3.4.4 lines 388, 396; §3.13 line 785) | Guard: `HELD`, `reservationId`, TTL expired; repeat release returns stored result (§5.3 line 972) | Freed only by TTL commit; `EXPIRED` only after confirmed release |
+| 2 | Booking `EXPIRED` | After `EXPIRED`, before `VOID` handling | Booking Workflow | Re-reads the confirmed `EXPIRED` state; the `VOID` path is driven by Payment, not by a Booking re-write (§5.1 line 937) | Same `bookingId`; `EXPIRED` terminal | No `allocate` after `EXPIRED` |
+| 3 | Payment `UNKNOWN` mark — `VOID` intent kept (authorize not settled by the deadline) | After `UNKNOWN`, before inquiry / `VOID` | Payment (inquiry) | Inquiry by the same `paymentOperationId` on the §3.13 schedule; a late success executes `VOID` (§3.6.1 line 552; §3.13 line 792) | Same `paymentOperationId`; `UNKNOWN` is not failure | Late success finishes as `VOID` |
+| 4 | `VOID` execution — own `paymentOperationId` (void) | After late success confirmed, before/during `VOID` | Payment | Re-checks `VOID` by its own `paymentOperationId`; a repeat returns the stored result (§3.6.1 lines 544, 552) | Distinct void ID linked to the authorize | `VOID` only on a confirmed late success |
+| — | Payment `SENT` before the PSP call | After `SENT`, before/during PSP call | Payment | Inquiry by the same `paymentOperationId`; timeout → `UNKNOWN`, never `FAILED` (§3.6.1 line 548) | No new operation ID on timeout | No second authorize |
+
+Whether `allocate` attempted while `HELD` has already expired must be refused at the Inventory level is the [PROPOSED] guard (Open Question 2) — recovery does not draw an `allocate` path after the release commit.
 
 ## Open Questions
 

@@ -138,7 +138,22 @@ The `VOID` execution (rows 19-21) is an external call outside any transaction: t
 - **Generic resource.** One reservation stands for an RS seat or a GA quantity; the `HELD → AVAILABLE` and `HELD → ALLOCATED` movements are the same guard in both models (§3.4.4 lines 392, 394).
 - **`REQUIRES_ACTION` is not drawn separately.** A challenge reaching its deadline follows the same path: Payment stays `UNKNOWN`, the hold is released by TTL and the `VOID` intent is kept (§3.5.3 line 491). The dedicated challenge-after-expiry diagram is task 1.5-10.
 - **No `RECONCILIATION_REQUIRED` flip is drawn.** Whether an authorize-`UNKNOWN` case moves the Booking to `RECONCILIATION_REQUIRED` and at which §3.13 threshold is open (Open Question 2, risks.md R-20); the Booking stays `PAYMENT_PENDING` until the confirmed release.
-- **Out of scope here, by design:** `hold` creation and `pay` (1.5-01), the Payment-result relay (1.5-04), `capture` / unknown capture (1.5-08), cancel arbitration during unknown authorize (1.5-11) and recovery tables after a crash at each commit (1.5-16).
+- **Out of scope here, by design:** `hold` creation and `pay` (1.5-01), the Payment-result relay (1.5-04), `capture` / unknown capture (1.5-08), cancel arbitration during unknown authorize (1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Payment `UNKNOWN` mark — same `paymentOperationId`, `VOID` intent kept; `SENT` was durable before the PSP call | After `UNKNOWN`, before first inquiry | Payment (inquiry schedule) | Inquiry by the same `paymentOperationId` on the §3.13 schedule (10 s, 30 s, 1, 2, 5 min, then every 15 min); webhook may resolve at any time (§3.13 line 792) | No new operation ID on timeout (§3.6.1 line 548) | `UNKNOWN` is not `FAILED` (§4.4.1 line 860) |
+| 2 | Inventory `release` — conditional `HELD → AVAILABLE` by `database_now()` | After release commit, before Booking `EXPIRED` | Booking Workflow | Re-queries by `reservationId` every 5 s (sweeper period); moves to `EXPIRED` only after a confirmed release (§3.4.4 line 396; §3.13 line 785) | Guard: `HELD`, `reservationId`, `hold_expires_at <= database_now()` | Freed only by TTL commit (§3.4.4 line 392) |
+| 3 | Booking `EXPIRED` + unit deactivation | After confirmed release, before commit | Booking Workflow | Re-queries by `reservationId` and lands `EXPIRED` again; Booking stays `PAYMENT_PENDING` until then | Same `reservationId` | `EXPIRED` only after confirmed release |
+| 4 | `VOID` execution — own `paymentOperationId` (void), intent durable in Payment before the call | After late authorize success confirmed, before/during `VOID` | Payment | Re-checks `VOID` by its own `paymentOperationId`; a repeat returns the stored result (§3.6.1 lines 544, 552) | Distinct void ID linked to the authorize | Late success finishes as `VOID`, never `allocate` (§4.4.1 line 863) |
+| 5 | Late reliable refusal — mark `FAILED`, no `VOID` | After `FAILED` commit | — (terminal for Payment) | Booking stays `EXPIRED`; a late result never regresses a terminal status (§5.1 line 943) | Same `paymentOperationId` | No `VOID` for an authorize that never succeeded |
+| 6 | `allocate` — `HELD → ALLOCATED` (success while hold still valid, C5–C6) | After `ALLOCATED`, before `capture` | Booking Workflow | Continues to `capture` on the confirmed `ALLOCATED` (§3.5.3 line 483) | Guard: `HELD`, `reservationId`, hold valid, sales open | `allocate` only on reliable authorize |
+
+If the `UNKNOWN` write rolls back, the operation is retried by `paymentOperationId` with the same idempotency key, not with a new ID. Who owns the inquiry after a Payment restart / manual-queue handover is not fixed — risks.md R-72.
 
 ## Open Questions
 

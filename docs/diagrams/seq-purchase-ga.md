@@ -163,7 +163,26 @@ All five counters are non-negative (§3.4.6 line 430; §4.3 lines 844–848; §5
 - **No 3-D Secure on the main line.** §3.5.3 allows a challenge, but its confirmation is still only a verified webhook or status inquiry (rows 22, 28); the challenge flow is task 1.5-09 / 1.5-10.
 - **Fraud is internal.** Fraud Check runs inside the Booking module before any Inventory effect (§3.8 line 633); only `ALLOW` is drawn. `REVIEW`/`DENY` behaviour is not fixed (Open Questions 3).
 - **PostgreSQL is the source of truth.** Inventory and money state live in PostgreSQL (§3.4, §2.2); Kafka is not required to complete a purchase and Redis plays no role in the final availability decision (§2.5 lines 180, 191). Neither appears in the diagram.
-- **Out of scope here, by design:** multi-item bookings, durable-start detail (1.5-03), the relay (1.5-04), release-before-hold (1.5-05), expiry/allocate race (1.5-06), unknown authorize/capture (1.5-07, 1.5-08), 3-D Secure (1.5-09, 1.5-10), cancel arbitration (1.5-11) and recovery after a crash at each commit (1.5-16).
+- **Out of scope here, by design:** multi-item bookings, durable-start detail (1.5-03), the relay (1.5-04), release-before-hold (1.5-05), expiry/allocate race (1.5-06), unknown authorize/capture (1.5-07, 1.5-08), 3-D Secure (1.5-09, 1.5-10), cancel arbitration (1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Booking creation — `HOLD_PENDING`, N `booking_item_units` `PENDING`, `reservationId`, request hash, `START` | After commit, before Dispatcher dispatch | Command Dispatcher | Picks up the durable `START` by lease; marks processed only after Temporal confirms (§3.5.1 lines 446, 460) | `workflowId = bookingId`, `REJECT_DUPLICATE` | Exactly one Workflow per `bookingId` (§11.2 scenario 19) |
+| 2 | Inventory `hold` — counter update `AVAILABLE -N`, `HELD +N` last, lock held to commit | After hold commit, before Booking `HELD` fix | Booking Workflow | Retries the `HELD` fix by the same `reservationId`; hold is not re-issued (§3.4.2 line 352; §3.5.1 line 449) | Same `reservationId` + idempotency key; repeat `hold` returns stored result (§3.4.2 line 356) | `AVAILABLE + HELD + ALLOCATED + SOLD + BLOCKED = TOTAL_CAPACITY` (§4.3) |
+| 3 | Booking `HELD` fix + price snapshot | After fix, before `pay` | Client / API (status poll) | `GET /bookings/{id}` re-reads the committed status (§3.5.2 line 469) | Read only | No second Booking for the same `bookingId` |
+| 4 | Pay intent — `PAYMENT_PENDING`, `PAY_REQUESTED` | After commit, before Signal | Command Dispatcher | Dispatches by lease; Workflow drops a repeat Signal by `command_id` (§3.5.1 line 460) | Same `command_id` | No second payment from a repeat Signal |
+| 5 | `EXPIRED` / `CANCELLED` — deactivate all N units (alt branches) | After confirmed release / cancel decision, before unit deactivation commit | Booking Workflow | Re-applies the deactivation on the same `bookingId`; units are deactivated only after a confirmed release (§3.4.4 line 396) | Same `bookingId`; deactivated units never reach Ticketing | `EXPIRED` only after confirmed release |
+| 6 | Authorize `SENT` / capture `SENT` (distinct `paymentOperationId` each) | After `SENT`, before/during PSP call | Payment | Inquiry by the same `paymentOperationId` on the §3.13 schedule; timeout → `UNKNOWN` (§3.6.1 line 548) | No new ID on timeout | `allocate` only on reliable authorize; `SOLD` only on confirmed capture |
+| 7 | Inventory `allocate` — `HELD -N`, `ALLOCATED +N` | After `ALLOCATED`, before `capture` | Booking Workflow | Continues to `capture` on the confirmed `ALLOCATED` (§3.4.4 line 390) | Guard: `HELD`, `reservationId`, hold valid, sales open | Exactly one of expiry/`allocate` wins |
+| 8 | `confirmSold` — `ALLOCATED -N`, `SOLD +N` | After `SOLD`, before issuance | Booking Workflow | Proceeds to issuance on the confirmed `SOLD`; `confirmSold` is idempotent (§5.3 line 972) | `reservationId` + capture `paymentOperationId` | Sale fixed only on confirmed capture |
+| 9 | Ticket issuance per unit — `ticketIssuanceId` + `unit_id` per unit | After some units issued, before all N | Booking Workflow | Retries issuance only for unissued units by the same `ticketIssuanceId` / `unit_id` (§3.7 lines 610, 621) | At most one active ticket per `booking_item_unit_id` | Quantity N → exactly N unique tickets (§11.2 scenario 27) |
+| 10 | Booking `CONFIRMED` — only after `SOLD` + all N issuance | After commit | — (terminal) | Status poll re-reads it (§5.1 line 934) | Requires `SOLD` + all issuance (§3.5.3 line 486) | No `CONFIRMED` without capture + `SOLD` + issuance |
+
+Who retries after a crash between an Inventory commit (rows 2, 7, 8) and the next Booking/Payment step is drawn here as the Booking Workflow — risks.md R-66.
 
 ## Open Questions
 

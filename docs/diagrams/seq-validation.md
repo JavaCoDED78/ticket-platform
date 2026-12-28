@@ -137,6 +137,20 @@ validation — see Open Questions 4.
 - No code is written here; this document is a design input for tasks
   1.7-05, 6.1-01, 6.1-02 and 6.2-01.
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Winner `USED` — conditional `VALID → USED` on `ticket_id` + version, `used_at` set | After `USED` commit, before audit write | Ticketing | Re-checks by `ticket_id`: the ticket is already `USED`, so a repeat validation returns the stored result (§3.7 lines 629–630) | Conditional guard on `ticket_id` + version; `used_at` set once | At most one `USED` per ticket (§11.2 scenario 28) |
+| 2 | Audit — every attempt (winner and loser) written to `ticket_validation_log` with time, gate/device ID and outcome; status change to `ticket_status_history` (§3.7, §6.5) | After `USED` / rejection, before audit | Ticketing | Audit is written from the committed outcome; a repeat validation re-issues only the attempt row, never a second `USED` (§3.7 line 629) | Same `ticket_id`; attempt row keyed to the outcome | Audit covers winner and loser alike |
+| 3 | Loser rejection — no write (terminal `USED` / `REFUNDED` / `INVALID` / `EXPIRED` states) | Any crash | Validator | Re-reads the ticket status; the rejection is a read-only result, nothing to recover (§3.7 line 629) | Terminal states never transition back | `REFUNDED` never returns to `VALID` |
+| 4 | Validation result returned — 200 OK (winner) / 409 (loser) | After commit, before response | Client | Retries with the same `ticket_id`; the `USED` guard returns the stored result (§3.7 lines 629–630) | Idempotent retry on `ticket_id` | No second `USED` |
+| — | Transaction rolls back (no commit) | Before any commit | Validator | No `USED` write exists; the loser retries and re-enters the guard race (§3.7 line 630) | `ticket_id` + version guard | No partial validation |
+
+Audit durability vs the `USED` commit is not fixed (Open Question 5) — recovery assumes the audit is derivable from the committed `USED` fact; if audit is required before response, see risks.md R-71.
+
 ## Open Questions
 
 1. **Loser code for a ticket that left `ISSUED` by annulment.** §4.6

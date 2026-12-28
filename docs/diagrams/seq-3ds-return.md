@@ -122,7 +122,21 @@ The browser return (rows 12–15) is not a commit: it re-reads the status and ch
 - **Generic resource.** One reservation stands for an RS seat or a GA quantity; the `HELD → ALLOCATED` guard is the same in both models (§3.4.4 line 390).
 - **Payment-result return is simplified.** The `Payment → Workflow` arrows are typed application-interface calls; the durable §2.5 relay (`outbox_events` → relay → Booking inbox → `PAYMENT_RESULT` → Dispatcher Signal) is drawn in full in task 1.5-04, not here.
 - **No reliable-failure branch is drawn.** A reliable challenge failure has no fixed landing state (Open Question 1, risks.md R-33); inventing a `FAILED` or `UNKNOWN` exit would contradict §3.13 (lines 798–799).
-- **Out of scope here, by design:** capture / `SOLD` / issuance / `CONFIRMED` (task 1.5-01), the relay (task 1.5-04), release / `EXPIRED` / `VOID` after expiry (task 1.5-10), cancel during challenge (task 1.5-11) and recovery tables after a crash at each commit (task 1.5-16).
+- **Out of scope here, by design:** capture / `SOLD` / issuance / `CONFIRMED` (task 1.5-01), the relay (task 1.5-04), release / `EXPIRED` / `VOID` after expiry (task 1.5-10), cancel during challenge (task 1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Payment `REQUIRES_ACTION` record — state, challenge identifier and deadline stored before client redirect; `SENT` durable before the PSP call | After record, before challenge completes | Payment | A repeat callback or challenge re-uses the same `paymentOperationId`; inquiry is the equivalent source to the webhook (§3.6.2 lines 556, 559–560) | Same `paymentOperationId`; one authorize only | Browser return is not proof (§11.2 scenario 23) |
+| 2 | Webhook inbox — signed webhook saved in `provider_webhook_inbox` before `2xx`, Payment changed with Outbox Event in one transaction | After inbox commit, before `allocate` | Payment relay → Booking inbox → Dispatcher | At-least-once relay; Booking records `PAYMENT_RESULT` by `eventId` (§2.5 lines 184–187) | Duplicate / out-of-order webhook does not regress status (§3.6.3) | Only a verified webhook or inquiry confirms |
+| 3 | `UNKNOWN` mark at the deadline — `VOID` intent kept, same `paymentOperationId` | After `UNKNOWN`, before TTL release | Payment (inquiry) + Inventory sweeper | Payment continues inquiry on the §3.13 schedule; sweeper releases `HELD` by `database_now()` (§3.13 line 792; §3.4.4 line 388) | Same `paymentOperationId`; `UNKNOWN` is not failure | Hold released only by TTL commit |
+| 4 | Inventory `allocate` — conditional `HELD → ALLOCATED` by `database_now()` and sales state | After `ALLOCATED`, before `capture` (out of scope) | Booking Workflow | Continues on the confirmed `ALLOCATED`; a rolled-back allocate leaves `HELD` and is retried by `reservationId` (§3.4.4 line 390) | Guard: `HELD`, `reservationId`, hold valid, sales open | `allocate` only on reliable confirmation (§3.5.3 line 483) |
+| — | Browser return (rows 12–15) | Any crash | Client / API | Return only re-reads the status; nothing is written, so nothing to recover (§3.6.2 line 558) | Read only | No `CONFIRMED` without capture + `SOLD` + issuance |
+
+Who triggers inquiry during the challenge wait is not fixed (Open Question 2, risks.md R-72); recovery above relies on the webhook as the drawn source.
 
 ## Open Questions
 

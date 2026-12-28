@@ -162,6 +162,20 @@ Predecessor: 1.4-10 (`state-event.md`). Successor: 1.5-14
 - **No code is written here;** this document is a design input for
   ADR-002 (task 1.6-02) and the Catalog OpenAPI draft (task 1.7-01).
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Catalog `PUBLISHING` — set before calling Inventory (§4.7 line 908) | After `PUBLISHING`, before the Inventory operation | Catalog caller | Re-issues the publish command with the same key; `PUBLISHING` is the retryable state, no Inventory state exists yet (§4.7 line 908) | Same idempotency key + request hash | No Inventory state before `PUBLISHING` |
+| 2 | Inventory one idempotent operation — seats, GA counter rows, `event_offers` version, `event_sales_state` version, `inventory_commands` record (§4.7 line 910; §3.4.6 line 425) | After the operation commits, before Catalog `ON_SALE` | Catalog caller | Repeats the same command with the same key and same request hash; Inventory returns the stored result (§4.7 line 911) | Same key + same hash → stored result; different hash → conflict (R-63) | One inventory per `(eventId, version)` (§11.2 scenario 16) |
+| 3 | Catalog `ON_SALE` — only after confirmation (§3.3 line 300; §4.7 line 911) | After commit | — (terminal) | Status read re-reads `ON_SALE`; there is no other incoming path to `ON_SALE` (§4.7 line 911) | Guard: Inventory confirmation present | `ON_SALE` only after Inventory is durable |
+| 4 | Failure boundary — failure between 2 and 3 leaves Catalog `PUBLISHING` and inventory intact (§4.7 line 911) | Between Inventory commit and `ON_SALE` | Catalog caller | Same repeat as row 2: stored result, then `ON_SALE` (§4.7 line 911) | Same key + same hash | No `PUBLISHING → DRAFT` / `PUBLISHING → CANCELLED` exit |
+| — | Transaction rolls back (no commit) | Before any commit | Catalog caller | No `PUBLISHING` / inventory row exists; the publish command is retried from the start | Same key | No half-created inventory |
+
+Who re-issues the publish command after a crash between the Inventory commit and `ON_SALE` is not fixed — Open Question 2, risks.md R-68. Whether `event_sales_state` updates inside the Inventory operation or by a follow-up command after `ON_SALE` is [PROPOSED] (Open Question 3).
+
 ## Open Questions
 
 1. **HTTP contract for publish.** §4.7 names the organizer and the

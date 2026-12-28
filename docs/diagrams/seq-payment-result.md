@@ -100,7 +100,20 @@ If Commit boundary 1 committed, the event is durable and the relay will eventual
 - **Relay is wiring, not a module.** The polling relay runs inside the Worker application and is not a module-to-module code dependency (docs/diagrams/module-dependencies.md); it reads Payment's `outbox_events` and calls Booking's input adapter only.
 - **No terminal check here.** §3.5.1 (line 462) fixes the pre-start status check for `START` only; whether a `PAYMENT_RESULT` Signal is checked against a terminal Booking is Open Question 3, not drawn.
 - **Unknown outcomes are not drawn.** A reliable result is the only case here; `UNKNOWN` / `RECONCILIATION_REQUIRED` resolution by inquiry or webhook belongs to tasks 1.5-07 and 1.5-08, and the resource stays `HELD` (released only by TTL) or `ALLOCATED` until a reliable result.
-- **Out of scope here, by design:** the PSP call and webhook/inquiry confirmation (1.5-01, 1.5-07, 1.5-08), Fraud Check and Inventory hold (1.5-01), durable Booking creation and Workflow start (1.5-03), cancel arbitration (1.5-11) and recovery tables after a crash at each commit (1.5-16).
+- **Out of scope here, by design:** the PSP call and webhook/inquiry confirmation (1.5-01, 1.5-07, 1.5-08), Fraud Check and Inventory hold (1.5-01), durable Booking creation and Workflow start (1.5-03), cancel arbitration (1.5-11).
+
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Payment result — state change + `outbox_events` row in one Payment transaction | After commit, before relay poll | Polling Relay | Re-polls `outbox_events` with `FOR UPDATE SKIP LOCKED`; the event is durable and visible to the next poll (§7.2 line 1217; §2.5 line 185) | Same `eventId`; at-least-once, no exactly-once claim (§2.4) | No `Payment → Booking` dependency; Kafka not required (§2.5) |
+| 2 | Booking inbox + command — `booking_inbox` insert by `eventId` + `PAYMENT_RESULT` in `workflow_command_outbox` | After commit, before Dispatcher dispatch | Command Dispatcher | Dispatches the durable `PAYMENT_RESULT` by lease; expired lease is picked up after restart (§3.5.1 line 460) | Unique `eventId` in inbox — duplicate delivery finishes without a second command (§2.5 line 186) | Exactly one `PAYMENT_RESULT` command per `eventId` |
+| 3 | `PAYMENT_RESULT` marked processed (conditional update after Temporal confirmation) | After Signal receipt, before marking | Command Dispatcher | Re-dispatches the same `command_id`; the Workflow drops the duplicate and confirms again, then marking proceeds (§3.5.1 line 460) | Same `command_id` | No second effect from a repeated Signal |
+| — | Transaction rolls back (no commit) | Before any commit | Payment / Booking respectively | The state change and its outbox/inbox row are one transaction — both are absent; the source retries by `paymentOperationId` / `eventId` | Stable IDs only | No half-recorded result |
+
+Relay progress marking / storage is not fixed (Open Question 1, risks.md R-49): recovery here relies on the inbox dedup point, not on relay progress.
 
 ## Open Questions
 

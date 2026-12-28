@@ -246,6 +246,22 @@ Predecessor: 1.4-10 (`state-event.md`). Successor: 1.5-16
 - **No code is written here;** this document is a design input for
   ADR-015 (tasks 7.1-01…7.1-04) and ADR-010 (tasks 4.8-01, 4.8-02).
 
+## Recovery after a crash at each commit
+
+Crash point means: the commit has happened, the next step has not. Durable state is only the committed rows plus `outbox_events` / `workflow_command_outbox`; an uncommitted transaction is lost and retried by its stable ID. Infrastructure DR (§14.4) and RPO/RTO (§9.4) are out of scope here. Recovery uses only mechanisms already fixed in the spec or this diagram; gaps are registered in `docs/architecture/risks.md` (R-66–R-72, task 1.5-16).
+
+| # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
+|---|---|---|---|---|---|---|
+| 1 | Catalog fixation — `CANCELLED` set immediately [PROPOSED] (R-41), no Inventory/money state change (§4.8 line 915) | After fixation, before sales close | Dispatcher / CancelEventWorkflow | Re-issues the cancel command with the same `eventId`; a repeat finds sales already closed / `CANCELLED` already fixed and does not re-close (§4.8 line 915) | `eventId` + idempotency key; `WorkflowId = cancel-event-{eventId}`, `REJECT_DUPLICATE` [PROPOSED] | No giant transaction for the whole event (§4.5 line 895) |
+| 2 | Sales close — atomic `event_sales_state` change; new `hold`/`allocate` rejected (§3.4.4.1 line 400) | After close commit, before `HELD` release | CancelEventWorkflow | Resumes from the checkpoint state; a resume does not re-close (§3.4.4.1 line 400) | Atomic close; repeat close is a no-op | Sales close is atomic first (§11.2 scenario 29) |
+| 3 | `HELD` release — separate idempotent commands per reservation (§4.8 line 915) | After some releases, before settle | CancelEventWorkflow | Re-issues `release` by `reservationId` for unreleased reservations; `ALLOCATED` is never released on an unknown result (§4.8 line 916) | Guard: `HELD`, `reservationId`; idempotent commands | No release on `UNKNOWN` |
+| 4 | Settle unfinished — inquiry to a reliable state on the same `paymentOperationId` (§4.8 line 916) | After settle, before compensation units | CancelEventWorkflow | Re-inquires by `paymentOperationId`; an unknown capture stays `ALLOCATED`/unavailable until reconciliation (§4.8 line 916) | Same `paymentOperationId`, never a new ID | Unknown is not failure |
+| 5 | Per-order compensation unit — annul unused tickets, refund under PSP parallelism limit, checkpoint write (§4.5 line 895) | After annulment / refund, before checkpoint | CancelEventWorkflow | Resumes only unfinished units from the checkpoint list; done units are skipped, `RefundWorkflow` resumes with the same `WorkflowId = refund-{bookingId}` and same refund `paymentOperationId` (§4.8 line 919) | Checkpoint `(eventId, bookingId)` [PROPOSED]; no `USED` ticket annulled | Each payment compensated once (§11.2 scenario 17) |
+| 6 | Notification — async, not a completion gate (§4.8 line 918) | After run complete, before delivery | Notification (async) | Delivery is asynchronous and independent of the compensation commits | Not a gate | No synchronous notification dependency |
+| — | Transaction rolls back (no commit) | Before any commit | CancelEventWorkflow | No checkpoint exists for the unit; it is re-processed from the run state (§4.8 line 919) | Same `eventId` / `bookingId` | No partial compensation unit |
+
+Checkpoint storage and owner are [PROPOSED] (Open Question 3, risks.md R-65) — recovery assumes a durable per-order checkpoint; a crash before the first checkpoint re-processes from the run start. Mass Workflow identity is [PROPOSED] (Open Question 2, risks.md R-64).
+
 ## Open Questions
 
 1. **Initiator of the cancel command.** §4.8 names Catalog for the
