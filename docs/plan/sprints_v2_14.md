@@ -96,7 +96,7 @@
 - [x] **1.4-03** Таблица конкурентных переходов Booking (pay, cancel, expiry, confirm). *Готово:* для каждой пары указан победитель. (хвост: R-22 — порядок cancel/expiry, R-23 — HTTP-статус pay при cancel)
 - [x] **1.4-04** State diagram инвентаря Reserved Seating. *Готово:* все переходы раздела 3.4.3.
 - [x] **1.4-05** State diagram инвентаря GA в терминах счётчиков. *Готово:* для каждого перехода указано, какие счётчики меняются. (хвост: state-inventory-ga OQ1–OQ7; R-27, R-28)
-- [ ] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён. (хвост: state-reservation OQ1–OQ7; R-29)
+- [x] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён. (хвост: state-reservation OQ1–OQ7; R-29)
 - [ ] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален.
 - [ ] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow.
 - [ ] **1.4-09** State diagram Ticket: `ISSUED/USED/CANCELLED/REFUNDED`. *Готово:* `USED` не переходит в `CANCELLED` автоматически.
