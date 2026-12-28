@@ -106,7 +106,7 @@
 
 *Зависит от: 1.3, 1.4 · задач: 16*
 
-- [ ] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
+- [x] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
 - [ ] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units.
 - [ ] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries.
 - [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5.
