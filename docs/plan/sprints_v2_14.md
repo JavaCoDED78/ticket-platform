@@ -287,7 +287,7 @@
 
 *Зависит от: 2.8 · задач: 2*
 
-- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted. (хвост: state-reservation OQ5; R-29) (хвост: seq-release-before-hold OQ1; R-51)
+- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted. (хвост: state-reservation OQ5; R-29) (хвост: seq-release-before-hold OQ1; R-51) (хвост: seq-expiry-vs-allocate OQ1; R-52) (хвост: seq-expiry-vs-allocate OQ3; R-53) (хвост: seq-expiry-vs-allocate OQ4; R-54)
 - [ ] **3.1-02** 🔍 ADR-009: offer versions, publication, инициализация, изменение квоты, `fillfactor`. *Готово:* Accepted.
 
 ### 3.2. Схема inventory
@@ -347,7 +347,7 @@
 - [ ] **3.5-03** 🔍 All-or-nothing для нескольких мест. *Готово:* одно занятое место откатывает всё.
 - [ ] **3.5-04** Маппинг ошибки `NOWAIT` в доменный конфликт. *Готово:* не 500.
 - [ ] **3.5-05** Увеличение `version`, `flushAutomatically`, `clearAutomatically`. *Готово:* тест на stale persistence context.
-- [ ] **3.5-06** 🔍 `allocate` HELD→ALLOCATED с проверкой `reservationId`, TTL по времени БД и sales state. *Готово:* каждая проверка покрыта тестом.
+- [ ] **3.5-06** 🔍 `allocate` HELD→ALLOCATED с проверкой `reservationId`, TTL по времени БД и sales state. *Готово:* каждая проверка покрыта тестом. (хвост: seq-expiry-vs-allocate OQ1; R-52) (хвост: seq-expiry-vs-allocate OQ3; R-53) (хвост: seq-expiry-vs-allocate OQ5) (хвост: seq-expiry-vs-allocate OQ6)
 - [ ] **3.5-07** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* повтор идемпотентен.
 - [ ] **3.5-08** 🔍 `release` HELD→AVAILABLE. *Готово:* чужой `reservationId` не освобождает.
 - [ ] **3.5-09** 🔍 `release` ALLOCATED→AVAILABLE только отдельной компенсационной командой с основанием (void / failed capture). *Готово:* обычный release отклоняется.
@@ -372,8 +372,8 @@
 
 *Зависит от: 3.5, 3.6 · задач: 6*
 
-- [ ] **3.7-01** 🔍 Запрос просроченных: `hold_expires_at <= database_now()` c `FOR UPDATE SKIP LOCKED` и лимитом batch. *Готово:* два экземпляра не берут одну строку.
-- [ ] **3.7-02** 🔍 Release пачки через тот же доменный метод. *Готово:* нет дублирующей логики.
+- [ ] **3.7-01** 🔍 Запрос просроченных: `hold_expires_at <= database_now()` c `FOR UPDATE SKIP LOCKED` и лимитом batch. *Готово:* два экземпляра не берут одну строку. (хвост: seq-expiry-vs-allocate OQ2) (хвост: seq-expiry-vs-allocate OQ3; R-53)
+- [ ] **3.7-02** 🔍 Release пачки через тот же доменный метод. *Готово:* нет дублирующей логики. (хвост: seq-expiry-vs-allocate OQ2)
 - [ ] **3.7-03** Расписание в Worker с периодом 5 с из конфигурации. *Готово:* в тестах период сокращается.
 - [ ] **3.7-04** Просроченный GA остаётся в `HELD` до commit release. *Готово:* тест.
 - [ ] **3.7-05** Изоляция ошибки одного reservation. *Готово:* остальные освобождаются.
@@ -387,7 +387,7 @@
 - [ ] **3.8-02** 🔍 Два пользователя на одно место → один успех (сц. 1). *Готово:* 100 повторов без сбоев.
 - [ ] **3.8-03** 🔍 N покупателей на M билетов GA → продано ≤ M (сц. 2). *Готово:* счётчики сходятся.
 - [ ] **3.8-04** 🔍 Повтор reserve не создаёт второй резерв (сц. 3). *Готово:* одна строка reservation.
-- [ ] **3.8-05** 🔍 Expiry vs allocate → один исход (сц. 4). *Готово:* 100 повторов без сбоев.
+- [ ] **3.8-05** 🔍 Expiry vs allocate → один исход (сц. 4). *Готово:* 100 повторов без сбоев. (хвост: seq-expiry-vs-allocate OQ1; R-52) (хвост: seq-expiry-vs-allocate OQ3; R-53)
 - [ ] **3.8-06** Тест повторной публикации (сц. 16). *Готово:* число мест не меняется.
 - [ ] **3.8-07** Тест release раньше hold, включая повторный hold (сц. 31). *Готово:* аудит записан. (хвост: seq-release-before-hold OQ1; R-51)
 - [ ] **3.8-08** SQL-assert `AVAILABLE+HELD+ALLOCATED+SOLD+BLOCKED = TOTAL_CAPACITY`. *Готово:* вызывается после каждого GA-теста.
@@ -779,7 +779,7 @@
 - [ ] **5.13-02** 🔍 Ожидание signal `PAYMENT_RESULT` плюс inquiry. *Готово:* работает без webhook.
 - [ ] **5.13-03** 🔍 Decline → release hold и `FAILED`. *Готово:* тест.
 - [ ] **5.13-04** 🔍 Успешный authorize → `allocate`. *Готово:* гонка с expiry имеет один исход.
-- [ ] **5.13-05** 🔍 Allocate отклонён (expiry или закрытие продаж) → `VOID`. *Готово:* тест.
+- [ ] **5.13-05** 🔍 Allocate отклонён (expiry или закрытие продаж) → `VOID`. *Готово:* тест. (хвост: seq-expiry-vs-allocate OQ4; R-54) (хвост: seq-expiry-vs-allocate OQ5)
 - [ ] **5.13-06** 🔍 Поздний authorize после expiry → `VOID`, чужой резерв не тронут (сц. 13). *Готово:* тест.
 - [ ] **5.13-07** 🔍 `capture` только после подтверждённого `ALLOCATED`. *Готово:* тест.
 - [ ] **5.13-08** 🔍 `UNKNOWN` capture держит `ALLOCATED` (сц. 7). *Готово:* release не вызывается.
