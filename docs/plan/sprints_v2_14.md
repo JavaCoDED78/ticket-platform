@@ -128,7 +128,7 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46) (хвост: seq-release-before-hold OQ2, OQ3)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40) (хвост: seq-purchase-ga OQ1; R-31, R-34)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
@@ -287,7 +287,7 @@
 
 *Зависит от: 2.8 · задач: 2*
 
-- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted. (хвост: state-reservation OQ5; R-29)
+- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted. (хвост: state-reservation OQ5; R-29) (хвост: seq-release-before-hold OQ1; R-51)
 - [ ] **3.1-02** 🔍 ADR-009: offer versions, publication, инициализация, изменение квоты, `fillfactor`. *Готово:* Accepted.
 
 ### 3.2. Схема inventory
@@ -364,9 +364,9 @@
 - [ ] **3.6-04** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
 - [ ] **3.6-05** 🔍 `release` HELD→AVAILABLE. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
 - [ ] **3.6-06** 🔍 Компенсационный release ALLOCATED и `returnToSale`. *Готово:* инвариант суммы сохраняется. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
-- [ ] **3.6-07** 🔍 `release` неизвестного `reservationId` создаёт `CANCELLED` без изменения остатков (RS и GA). *Готово:* тест.
-- [ ] **3.6-08** 🔍 `hold` после этого возвращает `RESERVATION_CANCELLED`. *Готово:* резерв не создан (сц. 31).
-- [ ] **3.6-09** 🔍 Параллельные hold и release сериализуются unique `reservation_id`. *Готово:* повторяемый конкурентный тест.
+- [ ] **3.6-07** 🔍 `release` неизвестного `reservationId` создаёт `CANCELLED` без изменения остатков (RS и GA). *Готово:* тест. (хвост: seq-release-before-hold OQ1; R-51)
+- [ ] **3.6-08** 🔍 `hold` после этого возвращает `RESERVATION_CANCELLED`. *Готово:* резерв не создан (сц. 31). (хвост: seq-release-before-hold OQ3)
+- [ ] **3.6-09** 🔍 Параллельные hold и release сериализуются unique `reservation_id`. *Готово:* повторяемый конкурентный тест. (хвост: seq-release-before-hold concurrent variant)
 
 ### 3.7. Sweeper
 
@@ -389,7 +389,7 @@
 - [ ] **3.8-04** 🔍 Повтор reserve не создаёт второй резерв (сц. 3). *Готово:* одна строка reservation.
 - [ ] **3.8-05** 🔍 Expiry vs allocate → один исход (сц. 4). *Готово:* 100 повторов без сбоев.
 - [ ] **3.8-06** Тест повторной публикации (сц. 16). *Готово:* число мест не меняется.
-- [ ] **3.8-07** Тест release раньше hold, включая повторный hold (сц. 31). *Готово:* аудит записан.
+- [ ] **3.8-07** Тест release раньше hold, включая повторный hold (сц. 31). *Готово:* аудит записан. (хвост: seq-release-before-hold OQ1; R-51)
 - [ ] **3.8-08** SQL-assert `AVAILABLE+HELD+ALLOCATED+SOLD+BLOCKED = TOTAL_CAPACITY`. *Готово:* вызывается после каждого GA-теста.
 - [ ] **3.8-09** Тест числа SQL-запросов на hold 1 и 10 мест. *Готово:* нет N+1.
 
