@@ -109,7 +109,7 @@
 - [x] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
 - [x] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units. (хвост: seq-purchase-ga OQ1–OQ5; R-15, R-16, R-31, R-34, R-39, R-45, R-46)
 - [x] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries. (хвост: seq-booking-create OQ1–OQ3; R-18, R-47, R-48)
-- [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5. (хвост: seq-payment-result OQ1, OQ3; R-49, R-50)
+- [x] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5. (хвост: seq-payment-result OQ1, OQ3; R-49, R-50)
 - [ ] **1.5-05** Диаграмма: release раньше hold. *Готово:* результат `RESERVATION_CANCELLED` без retry.
 - [ ] **1.5-06** Диаграмма: гонка expiry vs allocate. *Готово:* ровно один победитель.
 - [ ] **1.5-07** Диаграмма: unknown authorize и поздний `VOID`. *Готово:* ресурс освобождается только по TTL.
