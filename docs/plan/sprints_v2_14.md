@@ -100,7 +100,7 @@
 - [x] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален. (хвост: state-payment OQ1–OQ6; R-30, R-31, R-32, R-33, R-34)
 - [x] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow. (хвост: state-payment-operation OQ1–OQ5; R-30, R-33, R-35, R-36, R-37)
 - [x] **1.4-09** State diagram Ticket: `ISSUED/USED/CANCELLED/REFUNDED`. *Готово:* `USED` не переходит в `CANCELLED` автоматически.
-- [ ] **1.4-10** State diagram Event: `DRAFT→PUBLISHING→ON_SALE→SALES_CLOSED/CANCELLED`. *Готово:* переходы и инициаторы указаны.
+- [ ] **1.4-10** State diagram Event: `DRAFT→PUBLISHING→ON_SALE→SALES_CLOSED/CANCELLED`. *Готово:* переходы и инициаторы указаны. (хвост: state-event OQ1–OQ4; R-41, R-42, R-43, R-44)
 
 ### 1.5. Sequence diagrams
 
@@ -118,8 +118,8 @@
 - [ ] **1.5-10** Диаграмма: challenge после expiry → `VOID`. *Готово:* чужой резерв не затронут.
 - [ ] **1.5-11** Диаграмма: гонка cancel / pay / capture / `CONFIRMED`. *Готово:* показан арбитраж.
 - [ ] **1.5-12** Диаграмма: refund vs validation. *Готово:* один переход из `ISSUED`.
-- [ ] **1.5-13** Диаграмма: публикация мероприятия с повтором команды. *Готово:* инвентарь не дублируется.
-- [ ] **1.5-14** Диаграмма: отмена мероприятия с возобновлением. *Готово:* отмечены checkpoints.
+- [ ] **1.5-13** Диаграмма: публикация мероприятия с повтором команды. *Готово:* инвентарь не дублируется. (хвост: state-event OQ2, OQ4; R-42, R-44)
+- [ ] **1.5-14** Диаграмма: отмена мероприятия с возобновлением. *Готово:* отмечены checkpoints. (хвост: state-event OQ1; R-41)
 - [ ] **1.5-15** Диаграмма: валидация билета двумя сканерами. *Готово:* один `ACCEPTED`.
 - [ ] **1.5-16** Для каждой диаграммы приписать recovery path после падения на каждом commit. *Готово:* у всех процессов есть восстановление.
 
@@ -138,7 +138,7 @@
 
 *Зависит от: 1.6 · задач: 13*
 
-- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер.
+- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер. (хвост: state-event OQ1, OQ2, OQ3; R-41, R-42, R-43)
 - [ ] **1.7-02** Черновик OpenAPI `inventory` (операции организатора и read). *Готово:* проходит линтер, reserve наружу не выставлен.
 - [ ] **1.7-03** Черновик OpenAPI `booking` (create, get, pay, cancel). *Готово:* `202`, `statusUrl`, `Idempotency-Key`. (хвост R-23: HTTP-статус `pay` при записанном cancel)
 - [ ] **1.7-04** Черновик OpenAPI `payment` (get, webhook). *Готово:* webhook принимает сырое тело.
