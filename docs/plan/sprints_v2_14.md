@@ -107,7 +107,7 @@
 *Зависит от: 1.3, 1.4 · задач: 16*
 
 - [x] **1.5-01** Диаграмма: покупка Reserved Seating, happy path. *Готово:* все operation ID подписаны.
-- [ ] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units.
+- [ ] **1.5-02** Диаграмма: покупка GA с созданием `booking_item_units`. *Готово:* показана транзакция создания N units. (хвост: seq-purchase-ga OQ1–OQ5; R-15, R-16, R-31, R-34, R-39, R-45, R-46)
 - [ ] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries.
 - [ ] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5.
 - [ ] **1.5-05** Диаграмма: release раньше hold. *Готово:* результат `RESERVATION_CANCELLED` без retry.
@@ -128,9 +128,9 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
-- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40)
+- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40) (хвост: seq-purchase-ga OQ1; R-31, R-34)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
 
@@ -359,11 +359,11 @@
 *Зависит от: 3.4 · задач: 9*
 
 - [ ] **3.6-01** 🔍 Вставка reservation, command, outbox и `flush` до update счётчика. *Готово:* порядок SQL проверен тестом.
-- [ ] **3.6-02** 🔍 `hold`: условный update `available_quantity >= requested` последним действием. *Готово:* 0 строк → `SOLD_OUT` и rollback.
-- [ ] **3.6-03** 🔍 `allocate` HELD→ALLOCATED по счётчикам и reservation. *Готово:* повтор не двигает счётчик дважды. (хвост: state-inventory-ga OQ1; R-27)
-- [ ] **3.6-04** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27)
-- [ ] **3.6-05** 🔍 `release` HELD→AVAILABLE. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27)
-- [ ] **3.6-06** 🔍 Компенсационный release ALLOCATED и `returnToSale`. *Готово:* инвариант суммы сохраняется. (хвост: state-inventory-ga OQ1; R-27)
+- [ ] **3.6-02** 🔍 `hold`: условный update `available_quantity >= requested` последним действием. *Готово:* 0 строк → `SOLD_OUT` и rollback. (хвост: seq-purchase-ga OQ2; R-45)
+- [ ] **3.6-03** 🔍 `allocate` HELD→ALLOCATED по счётчикам и reservation. *Готово:* повтор не двигает счётчик дважды. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
+- [ ] **3.6-04** 🔍 `confirmSold` ALLOCATED→SOLD. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
+- [ ] **3.6-05** 🔍 `release` HELD→AVAILABLE. *Готово:* идемпотентно. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
+- [ ] **3.6-06** 🔍 Компенсационный release ALLOCATED и `returnToSale`. *Готово:* инвариант суммы сохраняется. (хвост: state-inventory-ga OQ1; R-27) (хвост: seq-purchase-ga OQ2; R-45)
 - [ ] **3.6-07** 🔍 `release` неизвестного `reservationId` создаёт `CANCELLED` без изменения остатков (RS и GA). *Готово:* тест.
 - [ ] **3.6-08** 🔍 `hold` после этого возвращает `RESERVATION_CANCELLED`. *Готово:* резерв не создан (сц. 31).
 - [ ] **3.6-09** 🔍 Параллельные hold и release сериализуются unique `reservation_id`. *Готово:* повторяемый конкурентный тест.
@@ -530,7 +530,7 @@
 *Зависит от: 2.8 · задач: 13*
 
 - [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -596,14 +596,14 @@
 
 - [ ] **5.1-01** 🔍 ADR-012: ledger accounts, minor units, exponent. *Готово:* Accepted. (закрывает R-04)
 - [ ] **5.1-02** 🔍 ADR-012: комиссия, округление, примеры проводок capture и refund. *Готово:* числовые примеры сходятся. (закрывает R-04)
-- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted. (хвост: module-dependencies OQ2) (хвост: state-payment OQ2; R-31) (хвост: state-payment-operation OQ1–OQ4; R-30, R-35, R-36, R-37)
+- [ ] **5.1-03** 🔍 ADR-014: webhook inbox, operation state, reconciliation, таблица регресса статусов. *Готово:* Accepted. (хвост: module-dependencies OQ2) (хвост: state-payment OQ2; R-31) (хвост: state-payment-operation OQ1–OQ4; R-30, R-35, R-36, R-37) (хвост: seq-purchase-ga OQ1; R-31, R-34)
 
 ### 5.2. Схема Payment
 
 *Зависит от: 5.1 · задач: 10*
 
-- [ ] **5.2-01** 🔍 Миграция `payment_attempts`. *Готово:* связь с `booking_id` только по ID. (хвост: state-payment OQ2; R-31)
-- [ ] **5.2-02** 🔍 Миграция `payment_operations`: `operation_id`, type, key, hash, provider ref, amount, status, timestamps. *Готово:* unique исключает повторный capture/refund. (хвост: state-payment OQ2; R-31)
+- [ ] **5.2-01** 🔍 Миграция `payment_attempts`. *Готово:* связь с `booking_id` только по ID. (хвост: state-payment OQ2; R-31) (хвост: seq-purchase-ga OQ1; R-31, R-34)
+- [ ] **5.2-02** 🔍 Миграция `payment_operations`: `operation_id`, type, key, hash, provider ref, amount, status, timestamps. *Готово:* unique исключает повторный capture/refund. (хвост: state-payment OQ2; R-31) (хвост: seq-purchase-ga OQ1; R-31, R-34)
 - [ ] **5.2-03** 🔍 Миграция `payment_idempotency`. *Готово:* unique `(scope, key)`.
 - [ ] **5.2-04** 🔍 Миграция `provider_webhook_inbox`: raw bytes, unique `provider_event_id`. *Готово:* дубль отклоняется.
 - [ ] **5.2-05** 🔍 Миграция `payment_cancel_intents`. *Готово:* один активный intent на authorize.
@@ -741,9 +741,9 @@
 - [ ] **5.10-04** Правило доли неуспешных резервов. *Готово:* unit-тест.
 - [ ] **5.10-05** Правило множества мест/событий за короткое окно. *Готово:* unit-тест.
 - [ ] **5.10-06** Проверка `user_restrictions`. *Готово:* заблокированный получает `DENY`.
-- [ ] **5.10-07** 🔍 Жёсткий timeout проверки. *Готово:* тест. (закрывает R-16)
-- [ ] **5.10-08** 🔍 Явная policy при недоступности по типу операции и риску. *Готово:* зафиксирована и протестирована. (закрывает R-16)
-- [ ] **5.10-09** 🔍 Определить поведение Booking при `REVIEW` и `DENY`. *Готово:* таблица переходов обновлена. (закрывает R-15) (хвост: state-booking OQ3)
+- [ ] **5.10-07** 🔍 Жёсткий timeout проверки. *Готово:* тест. (закрывает R-16) (хвост: seq-purchase-ga OQ3; R-16)
+- [ ] **5.10-08** 🔍 Явная policy при недоступности по типу операции и риску. *Готово:* зафиксирована и протестирована. (закрывает R-16) (хвост: seq-purchase-ga OQ3; R-16)
+- [ ] **5.10-09** 🔍 Определить поведение Booking при `REVIEW` и `DENY`. *Готово:* таблица переходов обновлена. (закрывает R-15) (хвост: state-booking OQ3) (хвост: seq-purchase-ga OQ3; R-15, R-16)
 - [ ] **5.10-10** Запись решения и аудит. *Готово:* одна запись на `bookingId`.
 
 ### 5.11. Booking Workflow: hold
@@ -824,8 +824,8 @@
 - [ ] **6.2-02** 🔍 Генерация случайного токена и хранение только hash. *Готово:* в БД нет открытого токена.
 - [ ] **6.2-03** 🔍 Подпись с `key_id` (если выбрана в ADR-013), секрет из secret store. *Готово:* секрета нет в Git и БД.
 - [ ] **6.2-04** Проверить по ADR-013, как владелец получает QR повторно, не храня токен открыто. *Готово:* способ описан и протестирован.
-- [ ] **6.2-05** 🔍 Идемпотентный `issueTickets` для RS. *Готово:* повтор без дубля. (хвост: state-ticket OQ2; R-39)
-- [ ] **6.2-06** 🔍 Идемпотентный `issueTickets` для GA по каждой unit. *Готово:* N units → N билетов (сц. 27). (хвост: state-ticket OQ2; R-39)
+- [ ] **6.2-05** 🔍 Идемпотентный `issueTickets` для RS. *Готово:* повтор без дубля. (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39)
+- [ ] **6.2-06** 🔍 Идемпотентный `issueTickets` для GA по каждой unit. *Готово:* N units → N билетов (сц. 27). (хвост: state-ticket OQ2; R-39) (хвост: seq-purchase-ga OQ5; R-39)
 - [ ] **6.2-07** 🔍 Частичный сбой выпуска продолжается с невыпущенных units. *Готово:* тест.
 - [ ] **6.2-08** Чтение своих билетов с проверкой владельца. *Готово:* чужой получает отказ.
 - [ ] **6.2-09** Outbox и status history в транзакции выпуска. *Готово:* тест.
