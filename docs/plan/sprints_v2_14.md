@@ -111,7 +111,7 @@
 - [x] **1.5-03** Диаграмма: создание Booking + `workflow_command_outbox` + старт Workflow. *Готово:* отмечены commit boundaries. (хвост: seq-booking-create OQ1–OQ3; R-18, R-47, R-48)
 - [x] **1.5-04** Диаграмма: результат Payment через relay → booking inbox → command outbox → Signal. *Готово:* совпадает с разделом 2.5. (хвост: seq-payment-result OQ1, OQ3; R-49, R-50)
 - [x] **1.5-05** Диаграмма: release раньше hold. *Готово:* результат `RESERVATION_CANCELLED` без retry. (хвост: seq-release-before-hold OQ1, OQ2, OQ3; R-51)
-- [ ] **1.5-06** Диаграмма: гонка expiry vs allocate. *Готово:* ровно один победитель.
+- [x] **1.5-06** Диаграмма: гонка expiry vs allocate. *Готово:* ровно один победитель.
 - [ ] **1.5-07** Диаграмма: unknown authorize и поздний `VOID`. *Готово:* ресурс освобождается только по TTL.
 - [ ] **1.5-08** Диаграмма: unknown capture. *Готово:* ресурс остаётся `ALLOCATED`.
 - [ ] **1.5-09** Диаграмма: 3-D Secure, возврат из браузера без подтверждения. *Готово:* Booking не `CONFIRMED`.
