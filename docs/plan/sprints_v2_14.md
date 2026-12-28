@@ -128,7 +128,7 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46) (хвост: seq-release-before-hold OQ2, OQ3)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29) (хвост: seq-purchase-ga OQ2, OQ4; R-45, R-46) (хвост: seq-release-before-hold OQ2, OQ3) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ3) (хвост: seq-publish OQ5; R-44) (хвост: seq-publish OQ6; R-28)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40) (хвост: seq-purchase-ga OQ1; R-31, R-34) (хвост: seq-unknown-authorize OQ1, OQ2, OQ3; R-55) (хвост: seq-unknown-capture OQ1, OQ3; R-56) (хвост: seq-3ds-return OQ1, OQ2, OQ3, OQ4; R-57) (хвост: seq-cancel-race OQ4; R-56)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
@@ -138,7 +138,7 @@
 
 *Зависит от: 1.6 · задач: 13*
 
-- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер. (хвост: state-event OQ1, OQ2, OQ3; R-41, R-42, R-43)
+- [ ] **1.7-01** Черновик OpenAPI `catalog`. *Готово:* проходит OpenAPI-линтер. (хвост: state-event OQ1, OQ2, OQ3; R-41, R-42, R-43) (хвост: seq-publish OQ1) (хвост: seq-publish OQ2; R-63) (хвост: seq-publish OQ4; R-42) (хвост: seq-publish OQ5; R-44)
 - [ ] **1.7-02** Черновик OpenAPI `inventory` (операции организатора и read). *Готово:* проходит линтер, reserve наружу не выставлен.
 - [ ] **1.7-03** Черновик OpenAPI `booking` (create, get, pay, cancel). *Готово:* `202`, `statusUrl`, `Idempotency-Key`. (хвост R-23: HTTP-статус `pay` при записанном cancel) (хвост: seq-cancel-race OQ6; R-23)
 - [ ] **1.7-04** Черновик OpenAPI `payment` (get, webhook). *Готово:* webhook принимает сырое тело. (хвост: seq-3ds-return OQ3)
