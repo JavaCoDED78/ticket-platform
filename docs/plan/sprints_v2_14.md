@@ -142,7 +142,7 @@
 - [ ] **1.7-02** Черновик OpenAPI `inventory` (операции организатора и read). *Готово:* проходит линтер, reserve наружу не выставлен.
 - [ ] **1.7-03** Черновик OpenAPI `booking` (create, get, pay, cancel). *Готово:* `202`, `statusUrl`, `Idempotency-Key`. (хвост R-23: HTTP-статус `pay` при записанном cancel) (хвост: seq-cancel-race OQ6; R-23)
 - [ ] **1.7-04** Черновик OpenAPI `payment` (get, webhook). *Готово:* webhook принимает сырое тело. (хвост: seq-3ds-return OQ3)
-- [ ] **1.7-05** Черновик OpenAPI `ticketing` (validate). *Готово:* коды `ACCEPTED/ALREADY_USED`. (хвост: seq-refund-vs-validation OQ1; R-61)
+- [ ] **1.7-05** Черновик OpenAPI `ticketing` (validate). *Готово:* коды `ACCEPTED/ALREADY_USED`. (хвост: seq-refund-vs-validation OQ1; R-61) (хвост: seq-validation OQ1, OQ3, OQ4)
 - [ ] **1.7-06** Единый формат ошибок и список доменных кодов. *Готово:* транспортные и доменные исходы разделены.
 - [ ] **1.7-07** Черновик event envelope (9 полей раздела 7.3). *Готово:* `docs/events/envelope.md`.
 - [ ] **1.7-08** Каталог будущих event types по модулям. *Готово:* у каждого указан producer, aggregate и ключ.
@@ -805,8 +805,8 @@
 
 *Зависит от: 5.13 · задач: 10*
 
-- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09)
-- [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted. (закрывает R-09)
+- [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09) (хвост: seq-validation OQ2)
+- [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted. (закрывает R-09) (хвост: seq-validation OQ2)
 - [ ] **6.1-03** 🔍 Миграция `ticket_issuance_requests`. *Готово:* unique `ticketIssuanceId + booking_item_unit_id`.
 - [ ] **6.1-04** 🔍 Миграция `tickets` со статусом и token hash. *Готово:* unique `ticket_id`, индекс по hash. (хвост: state-ticket OQ1; R-38)
 - [ ] **6.1-05** 🔍 Partial unique index: действующий билет на `(event_id, seat_id)`. *Готово:* дубль отклоняется.
@@ -820,7 +820,7 @@
 
 *Зависит от: 6.1 · задач: 10*
 
-- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы. (хвост: state-ticket OQ1; R-38) (хвост: seq-refund-vs-validation OQ1, OQ6; R-61)
+- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы. (хвост: state-ticket OQ1; R-38) (хвост: seq-refund-vs-validation OQ1, OQ6; R-61) (хвост: seq-validation OQ1, OQ3, OQ4, OQ6)
 - [ ] **6.2-02** 🔍 Генерация случайного токена и хранение только hash. *Готово:* в БД нет открытого токена.
 - [ ] **6.2-03** 🔍 Подпись с `key_id` (если выбрана в ADR-013), секрет из secret store. *Готово:* секрета нет в Git и БД.
 - [ ] **6.2-04** Проверить по ADR-013, как владелец получает QR повторно, не храня токен открыто. *Готово:* способ описан и протестирован.
@@ -1344,7 +1344,7 @@
 
 *Зависит от: 10.6 · задач: 2*
 
-- [ ] **11.1-01** 🔍 ADR-021: проекции ClickHouse/AI, security, retention. *Готово:* Accepted. (закрывает R-08)
+- [ ] **11.1-01** 🔍 ADR-021: проекции ClickHouse/AI, security, retention. *Готово:* Accepted. (закрывает R-08) (хвост: seq-validation OQ5)
 - [ ] **11.1-02** 🔍 ADR-021: лимиты токенов, стоимости, latency, параллелизма. *Готово:* конкретные значения.
 
 ### 11.2. ClickHouse
