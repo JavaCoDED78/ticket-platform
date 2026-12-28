@@ -96,7 +96,7 @@
 - [x] **1.4-03** Таблица конкурентных переходов Booking (pay, cancel, expiry, confirm). *Готово:* для каждой пары указан победитель. (хвост: R-22 — порядок cancel/expiry, R-23 — HTTP-статус pay при cancel)
 - [x] **1.4-04** State diagram инвентаря Reserved Seating. *Готово:* все переходы раздела 3.4.3.
 - [x] **1.4-05** State diagram инвентаря GA в терминах счётчиков. *Готово:* для каждого перехода указано, какие счётчики меняются. (хвост: state-inventory-ga OQ1–OQ7; R-27, R-28)
-- [ ] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён.
+- [ ] **1.4-06** State diagram reservation, включая `CANCELLED` от раннего release. *Готово:* повторный hold из `CANCELLED` запрещён. (хвост: state-reservation OQ1–OQ7; R-29)
 - [ ] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален.
 - [ ] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow.
 - [ ] **1.4-09** State diagram Ticket: `ISSUED/USED/CANCELLED/REFUNDED`. *Готово:* `USED` не переходит в `CANCELLED` автоматически.
@@ -128,7 +128,7 @@
 *Зависит от: 1.3, 1.4, 1.5 · задач: 6*
 
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
-- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28)
+- [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
 - [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
@@ -287,7 +287,7 @@
 
 *Зависит от: 2.8 · задач: 2*
 
-- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted.
+- [ ] **3.1-01** 🔍 ADR-008: владелец expiry, sweeper, release раньше hold, защита от гонок. *Готово:* Accepted. (хвост: state-reservation OQ5; R-29)
 - [ ] **3.1-02** 🔍 ADR-009: offer versions, publication, инициализация, изменение квоты, `fillfactor`. *Готово:* Accepted.
 
 ### 3.2. Схема inventory
@@ -311,7 +311,7 @@
 *Зависит от: 3.2 · задач: 10*
 
 - [ ] **3.3-01** 🔍 Domain enum статусов и функция допустимых переходов. *Готово:* unit-тест всей матрицы переходов.
-- [ ] **3.3-02** Command/result DTO: initialize, hold, allocate, confirmSold, release, returnToSale, availability. *Готово:* не содержат JPA-типов. (хвост: state-inventory-rs OQ4; command names [PROPOSED]; R-26)
+- [ ] **3.3-02** Command/result DTO: initialize, hold, allocate, confirmSold, release, returnToSale, availability. *Готово:* не содержат JPA-типов. (хвост: state-inventory-rs OQ4; command names [PROPOSED]; R-26) (хвост: state-reservation OQ3, OQ4, OQ7; command names [PROPOSED]; R-29)
 - [ ] **3.3-03** Доменные результаты: `SOLD_OUT`, `SEAT_UNAVAILABLE`, `RESERVATION_CANCELLED`, `SALES_CLOSED`, `HOLD_EXPIRED`, `CONFLICT`. *Готово:* отделены от исключений транспорта.
 - [ ] **3.3-04** Entities и repositories inventory. *Готово:* `validate` проходит.
 - [ ] **3.3-05** Для заранее назначенных UUID реализовать `Persistable`. *Готово:* тест: `save` без лишнего `SELECT`.
@@ -919,7 +919,7 @@
 
 *Зависит от: 6.7 · задач: 4*
 
-- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6)
+- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6) (хвост: state-reservation OQ2; R-29)
 - [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06)
 - [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06)
 - [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted. (закрывает R-06)
