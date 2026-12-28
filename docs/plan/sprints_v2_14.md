@@ -100,7 +100,7 @@
 - [x] **1.4-07** State diagram Payment flow (`AUTHORIZATION_PENDING`, `AUTHORIZED`, `CAPTURE_PENDING` и др. по разделу 5.2). *Готово:* `UNKNOWN` не терминален. (хвост: state-payment OQ1–OQ6; R-30, R-31, R-32, R-33, R-34)
 - [x] **1.4-08** State diagram PaymentOperation: `CREATED/SENT/SUCCEEDED/FAILED/UNKNOWN/RECONCILIATION_REQUIRED`. *Готово:* `REQUIRES_ACTION` отнесён только к authorize flow. (хвост: state-payment-operation OQ1–OQ5; R-30, R-33, R-35, R-36, R-37)
 - [x] **1.4-09** State diagram Ticket: `ISSUED/USED/CANCELLED/REFUNDED`. *Готово:* `USED` не переходит в `CANCELLED` автоматически.
-- [ ] **1.4-10** State diagram Event: `DRAFT→PUBLISHING→ON_SALE→SALES_CLOSED/CANCELLED`. *Готово:* переходы и инициаторы указаны. (хвост: state-event OQ1–OQ4; R-41, R-42, R-43, R-44)
+- [x] **1.4-10** State diagram Event: `DRAFT→PUBLISHING→ON_SALE→SALES_CLOSED/CANCELLED`. *Готово:* переходы и инициаторы указаны. (хвост: state-event OQ1–OQ4; R-41, R-42, R-43, R-44)
 
 ### 1.5. Sequence diagrams
 
