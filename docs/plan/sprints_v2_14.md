@@ -130,7 +130,7 @@
 - [ ] **1.6-01** 🔍 ADR-001: source of truth, module ownership, схемы PostgreSQL включая `fraud` и `operations`. *Готово:* статус Accepted. (хвост: ownership OQ2, OQ3) (хвост: modules.md OQ 7–8, OQ 10)
 - [ ] **1.6-02** 🔍 ADR-002: Reserved Seating и GA, quantity/unit model. *Готово:* Accepted. (хвост R-13: где Catalog определяет тип билета) (хвост: state-inventory-rs OQ3, OQ4; R-25, R-26) (хвост: state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28) (хвост: state-reservation OQ1, OQ2, OQ5, OQ6; R-29)
 - [ ] **1.6-03** 🔍 ADR-003: Modular Monolith, роли API/Worker, критерии extraction. *Готово:* критерии измеримы. (подготовка R-10: критерии) (хвост: c4-container OQ1, OQ2, OQ4) (хвост: module-dependencies OQ3) (хвост: modules.md OQ 7–8)
-- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33)
+- [ ] **1.6-04** 🔍 ADR-004: authorize/capture, 3-D Secure, неизвестный результат. *Готово:* таблица «исход → действие». (хвост: c4-container OQ5) (хвост: state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34) (хвост: state-payment-operation OQ1, OQ5; R-30, R-33) (хвост: state-ticket OQ4; R-40)
 - [ ] **1.6-05** 🔍 ADR-005: три уровня идемпотентности (HTTP, Workflow commands, внешние эффекты). *Готово:* Accepted.
 - [ ] **1.6-06** 🔍 ADR-005: поля записи idempotency, уникальность `(scope, idempotency_key)`, сроки хранения. *Готово:* таблица retention по типам операций.
 
@@ -530,7 +530,7 @@
 *Зависит от: 2.8 · задач: 13*
 
 - [ ] **4.8-01** 🔍 ADR-010: Workflow, command outbox, relay, signals, арбитраж отмены, versioning. *Готово:* Accepted. (хвост: module-dependencies OQ4) (хвост: ownership OQ1, R-14)
-- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22)
+- [ ] **4.8-02** 🔍 ADR-010: каноническая таблица переходов Booking. *Готово:* совпадает со state diagram. (хвост R-12: COMPENSATION_PENDING) (хвост: state-booking OQ1, OQ2; R-17, R-18, R-20, R-21, R-22) (хвост: state-ticket OQ2; R-39)
 - [ ] **4.8-03** 🔍 ADR-011: Checkout API, `202`, polling, клиентский flow. *Готово:* Accepted.
 - [ ] **4.8-04** 🔍 Миграция `bookings` с `reservation_id`, статусом, `version`, `user_id`. *Готово:* unique `reservation_id`.
 - [ ] **4.8-05** 🔍 Миграция `booking_items` с immutable snapshot (тип, quantity, unit price, currency, fees, offer version, total). *Готово:* обновление запрещено кодом.
@@ -808,7 +808,7 @@
 - [ ] **6.1-01** 🔍 ADR-013: формат токена, энтропия, версия, hash или `jti`. *Готово:* Accepted. (закрывает R-09)
 - [ ] **6.1-02** 🔍 ADR-013: `key_id`, ротация, отзыв, хранение секрета. *Готово:* Accepted. (закрывает R-09)
 - [ ] **6.1-03** 🔍 Миграция `ticket_issuance_requests`. *Готово:* unique `ticketIssuanceId + booking_item_unit_id`.
-- [ ] **6.1-04** 🔍 Миграция `tickets` со статусом и token hash. *Готово:* unique `ticket_id`, индекс по hash.
+- [ ] **6.1-04** 🔍 Миграция `tickets` со статусом и token hash. *Готово:* unique `ticket_id`, индекс по hash. (хвост: state-ticket OQ1; R-38)
 - [ ] **6.1-05** 🔍 Partial unique index: действующий билет на `(event_id, seat_id)`. *Готово:* дубль отклоняется.
 - [ ] **6.1-06** 🔍 Partial unique index: действующий билет на `booking_item_unit_id`. *Готово:* дубль отклоняется.
 - [ ] **6.1-07** Миграция `ticket_validation_log` (время, gate/device, результат). *Готово:* append-only.
@@ -820,12 +820,12 @@
 
 *Зависит от: 6.1 · задач: 10*
 
-- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы.
+- [ ] **6.2-01** 🔍 Domain: переходы Ticket. *Готово:* unit-тест матрицы. (хвост: state-ticket OQ1; R-38)
 - [ ] **6.2-02** 🔍 Генерация случайного токена и хранение только hash. *Готово:* в БД нет открытого токена.
 - [ ] **6.2-03** 🔍 Подпись с `key_id` (если выбрана в ADR-013), секрет из secret store. *Готово:* секрета нет в Git и БД.
 - [ ] **6.2-04** Проверить по ADR-013, как владелец получает QR повторно, не храня токен открыто. *Готово:* способ описан и протестирован.
-- [ ] **6.2-05** 🔍 Идемпотентный `issueTickets` для RS. *Готово:* повтор без дубля.
-- [ ] **6.2-06** 🔍 Идемпотентный `issueTickets` для GA по каждой unit. *Готово:* N units → N билетов (сц. 27).
+- [ ] **6.2-05** 🔍 Идемпотентный `issueTickets` для RS. *Готово:* повтор без дубля. (хвост: state-ticket OQ2; R-39)
+- [ ] **6.2-06** 🔍 Идемпотентный `issueTickets` для GA по каждой unit. *Готово:* N units → N билетов (сц. 27). (хвост: state-ticket OQ2; R-39)
 - [ ] **6.2-07** 🔍 Частичный сбой выпуска продолжается с невыпущенных units. *Готово:* тест.
 - [ ] **6.2-08** Чтение своих билетов с проверкой владельца. *Готово:* чужой получает отказ.
 - [ ] **6.2-09** Outbox и status history в транзакции выпуска. *Готово:* тест.
@@ -919,9 +919,9 @@
 
 *Зависит от: 6.7 · задач: 4*
 
-- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6) (хвост: state-reservation OQ2; R-29)
-- [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06)
-- [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06)
+- [ ] **7.1-01** 🔍 ADR-015: полный возврат и `RefundWorkflow`. *Готово:* Accepted. (закрывает R-06) (хвост: state-inventory-rs OQ2) (хвост: state-inventory-ga OQ6) (хвост: state-reservation OQ2; R-29) (хвост: state-ticket OQ4; R-40)
+- [ ] **7.1-02** 🔍 ADR-015: таблица «фаза покупки × cancel → действие» по разделу 3.5.4. *Готово:* все фазы, включая issuance. (закрывает R-06) (хвост: state-ticket OQ4; R-40)
+- [ ] **7.1-03** 🔍 ADR-015: политика `USED` билета и ручных операций. *Готово:* Accepted. (закрывает R-06) (хвост: state-ticket OQ3; R-06)
 - [ ] **7.1-04** 🔍 ADR-015: отмена мероприятия и compensation unit. *Готово:* Accepted. (закрывает R-06)
 
 ### 7.2. Команда cancel
