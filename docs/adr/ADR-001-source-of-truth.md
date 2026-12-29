@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Number | ADR-001 |
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-29 |
 | Stage | 0 |
 
