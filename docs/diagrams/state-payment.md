@@ -117,7 +117,7 @@ Rows 25–29 mirror rows 20–24: escalation to `RECONCILIATION_REQUIRED` change
 
 `UNKNOWN` is entered only from a pending state by a transport timeout or missing response — never by a reliable refusal (rows 5, 12 go directly to `FAILED`). It is not a failure: the outcome is not assumed in either direction (§4.4.2 line 867; §5.2 line 962). Two independent resolution paths exist, and neither blocks the other:
 
-- **Status inquiry.** `getPaymentStatus` / `getOperationStatus` (§3.6.1 line 552) on the check schedule of §3.13 (line 792): 10 s, 30 s, 1, 2 and 5 minutes after the lost response, then every 15 minutes, for at least 3 days (§3.13, last paragraph). Absence of a webhook does not block inquiry (§3.6.3, last paragraph).
+- **Status inquiry.** `getPaymentStatus` / `getOperationStatus` (§3.6.1 line 552) on the check schedule of §3.13 (line 792): 10 s, 30 s, 1, 2 and 5 minutes after the lost response, then every 15 minutes; the automatic checks continue across the reconciliation window, which covers at least 3 days of webhook redeliveries (§3.13 line 807). Absence of a webhook does not block inquiry (§3.6.3 line 576).
 - **Webhook.** Accepted at any time and ends the wait (§3.13 line 792). The endpoint stores the raw body bytes and signature headers in `provider_webhook_inbox` under a unique `provider_event_id` and returns 2xx only after durable storage (§3.6.3 lines 569-571); processing is asynchronous and must match the provider operation, check the admissible transition and the temporal sequence, and change Payment plus write the Outbox event in one local transaction (§3.6.3 lines 572-573).
 
 Downstream invariants while `UNKNOWN` (or `RECONCILIATION_REQUIRED`) persists:

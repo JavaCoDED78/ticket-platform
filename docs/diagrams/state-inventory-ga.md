@@ -77,13 +77,13 @@ Whether the command carries the new absolute `TOTAL_CAPACITY` or the delta `d` i
 
 ## Invariant
 
-For every pair `(event_id, ticket_type_id)`, separately:
+For every pair `(event_id, ticket_type_id)`, separately (§3.4.6 line 430; §4.3 lines 844-846; §5.5 line 989):
 
 ```
 AVAILABLE + HELD + ALLOCATED + SOLD + BLOCKED = TOTAL_CAPACITY
 ```
 
-and all five counters are non-negative (§3.4.6 line 430; §4.3 lines 844-846; §5.5 line 989). Rows 2-12 preserve the sum exactly (one bucket `-n`, another `+n`, `TOTAL_CAPACITY` unchanged); only rows 1, 13 and 14 change `TOTAL_CAPACITY`, each with the matching `AVAILABLE` change. The additional `SOLD + ALLOCATED + HELD <= TOTAL_CAPACITY` (§4.3 line 852) is a consequence of the sum plus non-negativity (`AVAILABLE + BLOCKED >= 0`), not an independent constraint. The invariant is evaluated per pair: one type being sold out (`AVAILABLE = 0`) says nothing about any other type of the same event. `HELD` includes expired reservations until the release transaction commits, so TTL alone never changes the sum or any counter (§3.4.4 line 392, §4.3 line 848).
+and all five counters are non-negative (§3.4.6 line 430; §5.5 line 991). Rows 2-12 preserve the sum exactly (one bucket `-n`, another `+n`, `TOTAL_CAPACITY` unchanged); only rows 1, 13 and 14 change `TOTAL_CAPACITY`, each with the matching `AVAILABLE` change. The additional `SOLD + ALLOCATED + HELD <= TOTAL_CAPACITY` (§4.3 line 852) is a consequence of the sum plus non-negativity (`AVAILABLE + BLOCKED >= 0`), not an independent constraint. The invariant is evaluated per pair: one type being sold out (`AVAILABLE = 0`) says nothing about any other type of the same event. `HELD` includes expired reservations until the release transaction commits, so TTL alone never changes the sum or any counter (§3.4.4 line 392, §4.3 line 848).
 
 ## Forbidden transitions
 
