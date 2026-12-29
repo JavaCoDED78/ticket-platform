@@ -367,9 +367,9 @@ stored result; a different hash is a conflict (spec §3.5.4, §4.4).
 
 Predecessors: 1.5-07 (`seq-unknown-authorize.md`), 1.5-08
 (`seq-unknown-capture.md`), 1.5-10 (`seq-3ds-after-expiry.md`). Scenarios
-§11.2 №25 (cancel vs capture, `ALLOCATED` kept) and №33 (cancel vs pay
-while `PAYMENT_PENDING`, `HELD` kept until TTL) are covered by branches 2
-and 4.
+§11.2 №25 (cancel vs capture, `ALLOCATED` kept) and №33 (`cancel` competing
+with the transition to `CONFIRMED` — exactly one Workflow executes the
+cancel) are covered by branches 4 and 5.
 
 ## Notes
 
@@ -391,7 +391,7 @@ Crash point means: the commit has happened, the next step has not. Durable state
 
 | # | Commit | Crash point | Who recovers | How | Guard / idempotency | Invariant |
 |---|---|---|---|---|---|---|
-| 1 | Booking intent transaction — cancel intent, aggregate version and outbox entry commit atomically in every branch (§3.5.1, §3.5.4) | After commit, before Inventory/Payment compensation | Booking Workflow | Re-reads the committed intent by `bookingId` + version and runs only the branch the intent prescribes (§3.5.4) | Aggregate version guard; duplicate `cancel` re-uses `requestId` (§3.5.4 line 503) | Exactly one of cancel / capture wins (§11.2 scenario 21) |
+| 1 | Booking intent transaction — cancel intent, aggregate version and outbox entry commit atomically in every branch (§3.5.1, §3.5.4) | After commit, before Inventory/Payment compensation | Booking Workflow | Re-reads the committed intent by `bookingId` + version and runs only the branch the intent prescribes (§3.5.4) | Aggregate version guard; duplicate `cancel` re-uses `requestId` (§3.5.4 line 497) | Exactly one of cancel / capture wins (§11.2 scenario 25) |
 | 2 | Inventory `release` — only on a reliable result (reliable `VOID` or reliable refusal), never on `UNKNOWN` (§4.5) | After release commit, before `VOID` / final state | Booking Workflow | Re-queries by `reservationId`; compensates only on a confirmed release (§3.4.3 line 372) | Guard: `HELD`, `reservationId` | No compensation on `UNKNOWN` |
 | 3 | `VOID` reliable result — only after a reliable authorize success or a reliable capture failure (§3.5.4) | After decision, before/during `VOID` | Payment | Re-checks `VOID` by its own `paymentOperationId`; repeat returns the stored result (§3.6.1 lines 544, 552) | Distinct void ID linked to the authorize | `VOID` only on a reliable outcome |
 | 4 | `confirmSold` — `ALLOCATED → SOLD` before any refund when capture is reliably confirmed (§3.5.4) | After `SOLD`, before `START_REFUND` | Booking Workflow | Continues to the refund path on the confirmed `SOLD`; `confirmSold` is idempotent (§5.3 line 972) | `reservationId` + capture `paymentOperationId` | Sale fixed before any refund |

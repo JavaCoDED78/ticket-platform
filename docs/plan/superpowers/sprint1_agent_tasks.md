@@ -925,6 +925,9 @@
 - ТЗ: разделы 3.4.2, 4.3 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-01 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-purchase-ga OQ1–OQ5; R-15, R-16, R-31, R-34, R-39, R-45, R-46
+
 Что сделать:
 - Показать создание Booking и N units PENDING в одной транзакции.
 - Показать выпуск N билетов.
@@ -958,6 +961,9 @@
 - ТЗ: разделы 3.5.1 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-02 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-booking-create OQ1–OQ3; R-18, R-47, R-48
+
 Что сделать:
 - POST, транзакция Booking, ответ 202, Dispatcher, старт Workflow.
 - Показать повторный START и AlreadyStarted.
@@ -987,6 +993,9 @@
 Контекст:
 - ТЗ: разделы 2.5 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-03 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- seq-payment-result OQ1, OQ3; R-49, R-50
 
 Что сделать:
 - Payment outbox, relay, booking inbox, workflow_command_outbox, Dispatcher, Signal.
@@ -1018,6 +1027,9 @@
 - ТЗ: разделы 3.4.3 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-04 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-release-before-hold OQ1, OQ2, OQ3; R-51
+
 Что сделать:
 - release приходит раньше hold с тем же reservationId.
 - Показать конкурентный вариант с unique reservation_id (сц. 31).
@@ -1047,6 +1059,9 @@
 Контекст:
 - ТЗ: разделы 3.4.4 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-05 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- seq-expiry-vs-allocate OQ1–OQ6; R-52, R-53, R-54
 
 Что сделать:
 - Два порядка: сначала commit sweeper, сначала commit allocate (сц. 4).
@@ -1078,6 +1093,9 @@
 - ТЗ: разделы 4.4.1 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-06 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-unknown-authorize OQ1, OQ2, OQ3, OQ4, OQ5; R-55
+
 Что сделать:
 - Timeout authorize, inquiry, expiry hold, EXPIRED, intent VOID, поздний успех, VOID.
 - Добавить ветку позднего отказа (сц. 13).
@@ -1108,6 +1126,9 @@
 - ТЗ: разделы 4.4.2 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-07 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-unknown-capture OQ1–OQ4; R-20, R-30, R-56
+
 Что сделать:
 - Timeout capture, ALLOCATED, inquiry или webhook, ветки успеха и отказа (сц. 7).
 
@@ -1136,6 +1157,9 @@
 Контекст:
 - ТЗ: разделы 3.5.3, 3.6.2 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-08 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- seq-3ds-return OQ1–OQ4; R-33, R-57
 
 Что сделать:
 - REQUIRES_ACTION, actionUrl, challenge, возврат в браузер, webhook (сц. 23).
@@ -1166,6 +1190,10 @@
 - ТЗ: разделы 3.6.2 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-09 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-3ds-return OQ4; R-57
+- seq-3ds-after-expiry OQ1–OQ5; R-20, R-30, R-55, R-57
+
 Что сделать:
 - Deadline = меньшее из срока challenge и hold_expires_at.
 - Challenge после expiry, поздний успех, VOID (сц. 24).
@@ -1195,6 +1223,10 @@
 Контекст:
 - ТЗ: разделы 3.5.4, 4.5 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-10 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- seq-unknown-capture OQ4
+- seq-cancel-race OQ1–OQ3; R-58, R-59, R-60
 
 Что сделать:
 - Отдельные ветки cancel: до authorize, unknown authorize, после authorize, unknown capture, после CONFIRMED (сц. 25, 33).
@@ -1228,6 +1260,10 @@
 - ТЗ: разделы 4.5, 4.6 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-11 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- seq-cancel-race OQ2; R-59
+- seq-refund-vs-validation OQ1, OQ2; R-61, R-62
+
 Что сделать:
 - Два порядка: сначала scan, сначала аннулирование (сц. 14, 26).
 
@@ -1260,6 +1296,10 @@
 - ТЗ: разделы 3.4.6, 4.7 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-12 закрыта
 
+Хвосты (из плана sprints_v2_14.md):
+- state-event OQ2, OQ4; R-42, R-44
+- seq-publish OQ2; R-63
+
 Что сделать:
 - Публикация с ключом (eventId, version), сбой после создания инвентаря, повтор (сц. 16).
 
@@ -1291,6 +1331,10 @@
 Контекст:
 - ТЗ: разделы 4.8 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-13 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- state-event OQ1; R-41
+- seq-event-cancel OQ2, OQ3, OQ4, OQ6, OQ8, OQ10; R-64, R-65
 
 Что сделать:
 - Закрытие продаж, release HELD, refund по заказам, сбой и возобновление (сц. 17, 29).
@@ -1350,6 +1394,9 @@
 Контекст:
 - ТЗ: разделы 9.3, 11.2 (docs/spec/v2_14.md)
 - Предыдущая задача 1.5-15 закрыта
+
+Хвосты (из плана sprints_v2_14.md):
+- seq-*.md recovery; R-66, R-67, R-68, R-69, R-70, R-71, R-72
 
 Что сделать:
 - В каждый из 15 файлов добавить таблицу: после какого commit упали, кто восстанавливает, как.
