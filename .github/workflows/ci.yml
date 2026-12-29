@@ -1,0 +1,136 @@
+# CI gate for the ticket-platform monorepo.
+#
+# Jobs that need code are guarded by hashFiles() and activate automatically
+# when the Gradle wrapper / Java sources land. Docs jobs run on every change.
+# All third-party actions are pinned by commit SHA (repository policy).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Docs & kit integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Root AGENTS.md under the 20k-char Hermes context cap
+        run: |
+          python3 -c "import pathlib, sys; n = len(pathlib.Path('AGENTS.md').read_text(encoding='utf-8')); print(f'AGENTS.md: {n} chars'); sys.exit(1 if n > 20000 else 0)"
+
+      - name: Markdown lint (root files)
+        # docs/** is excluded: the historical docs carry pre-existing lint
+        # debt (1000+ findings) tracked separately; root files must stay clean.
+        run: |
+          npx --yes markdownlint-cli2@0.25.0 \
+            "AGENTS.md" "README.md" "CHANGELOG.md"
+
+  gradle:
+    name: Gradle check (build, unit tests, ArchUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Detect Gradle wrapper
+        id: guard
+        run: |
+          if [ -f gradlew ]; then
+            echo "has_gradle=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_gradle=false" >> "$GITHUB_OUTPUT"
+            echo "No gradlew yet — Gradle job skipped (activates when the wrapper lands)."
+          fi
+
+      - name: Set up JDK 21
+        if: steps.guard.outputs.has_gradle == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        if: steps.guard.outputs.has_gradle == 'true'
+        uses: gradle/actions/setup-gradle@da187c8e6ffbd3802e00f2477aa5a822b25f2dda # v4.4.4
+
+      - name: Run Gradle check
+        if: steps.guard.outputs.has_gradle == 'true'
+        run: ./gradlew check --no-daemon
+
+      - name: Upload test reports on failure
+        if: failure() && steps.guard.outputs.has_gradle == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-test-reports
+          path: "**/build/test-results/**"
+          if-no-files-found: ignore
+
+  integration:
+    name: Integration tests (PostgreSQL / Temporal Testcontainers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Detect Gradle wrapper
+        id: guard
+        run: |
+          if [ -f gradlew ]; then
+            echo "has_gradle=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_gradle=false" >> "$GITHUB_OUTPUT"
+            echo "No gradlew yet — integration job skipped (activates when the wrapper lands)."
+          fi
+
+      - name: Set up JDK 21
+        if: steps.guard.outputs.has_gradle == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        if: steps.guard.outputs.has_gradle == 'true'
+        uses: gradle/actions/setup-gradle@da187c8e6ffbd3802e00f2477aa5a822b25f2dda # v4.4.4
+
+      - name: Run integrationTest if the task exists
+        if: steps.guard.outputs.has_gradle == 'true'
+        run: |
+          if ./gradlew -q tasks --all --no-daemon | grep -q 'integrationTest'; then
+            ./gradlew integrationTest --no-daemon
+          else
+            echo "No integrationTest task defined yet — skipping (job activates when the task is added)."
+          fi
+
+      - name: Upload integration test reports on failure
+        if: failure() && steps.guard.outputs.has_gradle == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-test-reports
+          path: "**/build/test-results/**"
+          if-no-files-found: ignore
+
+  security:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
