@@ -65,7 +65,7 @@ Drawn as explicit non-transitions — no arrow, no row:
 
 - `HELD`, `ALLOCATED` or `SOLD` → `BLOCKED` by the `block` command. The spec allows `AVAILABLE ↔ BLOCKED` only (§3.4.3 line 376); the sprint plan rejects block from `HELD`/`SOLD` (task 3.4-10, sprint plan line 337). Whether `ALLOCATED → BLOCKED` is rejected is not fixed — Open Questions 1. (`SOLD → BLOCKED` by `returnToSale` when sales are closed is row 11, a different command.)
 - `HELD` → `HELD` (TTL extension). TTL is 10 minutes by default, without extension in MVP (§3.4.4 line 384).
-- `ALLOCATED` → `AVAILABLE` on an unknown capture or authorize outcome. Unknown capture keeps the resource `ALLOCATED` (§4.4.2 line 870; §3.13 line 772); automatic release on an unknown financial result is forbidden (§4.4.2 line 876).
+- `ALLOCATED` → `AVAILABLE` on an unknown capture or authorize outcome. Unknown capture keeps the resource `ALLOCATED` (§4.4.2 line 870; §3.12 line 772); automatic release on an unknown financial result is forbidden (§4.4.2 line 876).
 - `ALLOCATED` → `HELD`, `SOLD` → `HELD`/`ALLOCATED`, `BLOCKED` → `HELD`/`ALLOCATED`/`SOLD`, `AVAILABLE` → `ALLOCATED`/`SOLD`, `HELD` → `SOLD`: the main path is `AVAILABLE → HELD → ALLOCATED → SOLD` (§3.4.3 line 368); no shortcut or regression is fixed.
 - `ALLOCATED` expiry by TTL: `ALLOCATED` cannot expire automatically (§3.4.3 line 364).
 
