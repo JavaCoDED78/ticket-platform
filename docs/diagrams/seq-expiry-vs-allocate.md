@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | [SPECIFIED] — both commit orders and the first-commit-wins rule are fixed by §3.4.4; the loser handling drawn below is marked [PROPOSED] where the spec does not name it (Open Questions) |
-| Sources | `docs/spec/v2_14.md` §3.4.4 (lines 384–396), §3.5.3 step 6 (line 483), §5.3 (line 972), §4.3 (line 848), §11.2 scenario 4 (line 1548), §3.13 (line 785), §3.4.3 (line 378), §3.4.6 (line 428) |
+| Sources | `docs/spec/v2_14.md` §3.4.4 (lines 384–396), §3.5.3 step 6 (line 483), §5.3 (line 972), §4.3 (line 848), §11.2 scenario 4 (line 1555), §3.13 (line 785), §3.4.3 (line 378), §3.4.6 (line 428) |
 | Scope | One reservation, one resource unit (generic RS seat / GA quantity). The race is between the expiry sweeper's `release` and the Workflow's `allocate` after a reliably confirmed `authorize`. |
 | Out of scope | `hold` creation (1.5-01/02), `capture` / `confirmSold` after a winning `allocate`, unknown `authorize` and late `VOID` (1.5-07), challenge after expiry (1.5-10), sales-close initiation, sweeper scheduling / batch implementation (3.7) |
 
@@ -69,26 +69,26 @@ sequenceDiagram
 
     Note over WF,Pay: Precondition: HELD, hold_expires_at set — authorize reliably confirmed
     Pay->>WF: AUTHORIZED (reliable)
-    Sweeper->>Inv: Select expired: hold_expires_at <= database_now() / FOR UPDATE SKIP LOCKED
-    Inv-->>Sweeper: Expired HELD reservation (selection only)
-    Note over WF,Inv: Concurrent allocate, commits first
+    Note over WF,Inv: Concurrent allocate — guard passes while the hold is still valid, allocate commits first
     WF->>Inv: allocate(reservationId) / guard: status=HELD AND reservationId AND hold_expires_at > database_now() AND sales open
     Inv-->>WF: Allocated: HELD -> ALLOCATED (committed first)
+    Sweeper->>Inv: Select expired: hold_expires_at <= database_now() / FOR UPDATE SKIP LOCKED
+    Inv-->>Sweeper: Expired reservation selected (status already ALLOCATED — selection only)
     Sweeper->>Inv: release(reservationId) / guard: status=HELD AND reservationId AND hold_expires_at <= database_now()
-    Inv-->>Sweeper: 0 rows — already ALLOCATED, no-op [PROPOSED]
+    Inv-->>Sweeper: 0 rows — already ALLOCATED, status guard fails, no-op [PROPOSED]
     Note over WF,Pay: Workflow continues to capture (out of scope)
 ```
 
 ### Order B — steps
 
-1. The sweeper may already have selected the reservation (`hold_expires_at <= database_now()` at selection time); selection alone changes nothing.
-2. The Workflow's `allocate` commits first. Its guard (still `HELD`, `reservationId` matches, hold still valid by `database_now()`, sales open, §3.4.4 line 390) passes: `HELD → ALLOCATED`.
+1. The Workflow's `allocate` is evaluated while the hold is still valid (`hold_expires_at > database_now()` at evaluation time, `reservationId` matches, sales open, §3.4.4 line 390) and commits first: `HELD → ALLOCATED`.
+2. The sweeper's batch runs after the commit: its selection observes `hold_expires_at <= database_now()` (expiry reached after `allocate` committed); selection alone changes nothing (§3.4.4 line 388).
 3. The sweeper's conditional `release` is evaluated second. The `status = HELD` guard now fails — 0 rows changed, the `ALLOCATED` resource is not touched. [PROPOSED] The sweeper treats this as a no-op skip and does not re-issue `release` against an `ALLOCATED` resource; the spec does not fix whether a stored/idempotent result is returned instead (Open Question 2).
 4. The Workflow proceeds to `capture` (out of scope). No `VOID` is issued: the hold survived as `ALLOCATED`.
 
 ## Invariants (both orders)
 
-- **Exactly one winner.** In each order exactly one of `release` / `allocate` commits; the other matches 0 rows. Scenario 4's requirement "exactly one outcome" (§11.2 line 1548) is met by the conditional guards plus first-commit-wins, not by application-level locking or clock agreement.
+- **Exactly one winner.** In each order exactly one of `release` / `allocate` commits; the other matches 0 rows. Scenario 4's requirement "exactly one outcome" (§11.2 line 1555) is met by the conditional guards plus first-commit-wins, not by application-level locking or clock agreement.
 - **No time-only transitions.** An expired but unprocessed reservation stays counted in `HELD` until the `release` transaction commits (§3.4.4 line 392; §4.3 line 848). Neither order frees inventory merely because `hold_expires_at` passed.
 - **Capacity preserved (GA).** Both transitions move the same quantity between counters; the §4.3 (line 846) sum equation holds before and after either commit.
 - **Single owner (RS).** A seat has at most one active owner: the winner's transition is the only one that leaves `HELD`.
@@ -133,7 +133,7 @@ Who re-executes `VOID` if the Workflow crashes between the rejected `allocate` a
 | §3.5.3 step 6 (line 483) | `allocate` only after a reliable `authorize` |
 | §5.3 (line 972) | All commands check status, `reservationId`, `bookingId`, offer version; `release` / `allocate` are idempotent commands |
 | §4.3 (line 848) | `HELD` includes expired-but-unprocessed reservations; elapsed time alone does not change the counter |
-| §11.2 scenario 4 (line 1548) | Expiry vs `allocate` → exactly one outcome |
+| §11.2 scenario 4 (line 1555) | Expiry vs `allocate` → exactly one outcome |
 | §3.13 (line 785) | Sweeper period 5 s = Workflow re-poll interval |
 | §3.4.3 (line 378) | Conditional transitions guarded by `version` / CAS — first commit wins |
 | §3.4.6 (line 428) | `allocate` denied by sales close or expiry → `VOID` |

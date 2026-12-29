@@ -170,7 +170,7 @@ result; a repeat launch re-runs only unfinished units.
 | Close sales | `eventId` | Atomic `event_sales_state` change (§3.4.4.1 line 400) |
 | HELD release | `reservationId` | Separate idempotent commands (§3.4.4.1 line 400; §3.4.6 line 428) |
 | Settle unfinished | `paymentOperationId` | Inquiry, never a new operation ID (§3.6.1 line 552) |
-| RefundWorkflow | `WorkflowId = refund-{bookingId}` | Per CONFIRMED order (§3.5.4 line 497; §4.5 line 895) |
+| RefundWorkflow | `WorkflowId = refund-{bookingId}` | Per CONFIRMED order (§3.5.4 line 495; §4.5 line 895) |
 | Refund | `paymentOperationId` (refund) | Own ID, linked to the original capture; same ID on resume |
 | Ticket annulment | `ticketIssuanceId`, `bookingItemUnitId` | All order tickets, atomically, before refund (§4.5 line 890) |
 | Checkpoint | `(eventId, bookingId)` [PROPOSED] | Storage and owner — Open Question 3 |
