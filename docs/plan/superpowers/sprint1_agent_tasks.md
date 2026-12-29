@@ -1433,6 +1433,10 @@
 - Закрыты блоки: 1.3, 1.4, 1.5
 - Шаблон docs/templates/adr.md, диаграммы из docs/diagrams/
 
+Хвосты (из плана sprints_v2_14.md):
+- ownership OQ2, OQ3
+- modules.md OQ 7–8, OQ 10
+
 Что сделать:
 - Решить: кто владелец каких данных, схемы PostgreSQL, запрет cross-module JOIN и FK.
 - Включить схемы fraud и operations.
@@ -1463,6 +1467,22 @@
 - ТЗ: разделы 1.3, 3.4.1–3.4.3, 6.3 (docs/spec/v2_14.md)
 - Предыдущая задача 1.6-01 закрыта
 - Шаблон docs/templates/adr.md, диаграммы из docs/diagrams/
+
+Хвосты (из плана sprints_v2_14.md):
+- R-13: где Catalog определяет тип билета
+- state-inventory-rs OQ3, OQ4; R-25, R-26
+- state-inventory-ga OQ1, OQ2, OQ5; R-27, R-28
+- state-reservation OQ1, OQ2, OQ5, OQ6; R-29
+- seq-purchase-ga OQ2, OQ4; R-45, R-46
+- seq-release-before-hold OQ2, OQ3
+- seq-publish OQ2; R-63
+- seq-publish OQ3
+- seq-publish OQ5; R-44
+- seq-publish OQ6; R-28
+- seq-purchase-rs/seq-purchase-ga recovery; R-66, R-67
+- seq-publish recovery; R-68
+- seq-expiry-vs-allocate CB; R-73
+- seq-purchase-ga/seq-unknown-authorize CB; R-74
 
 Что сделать:
 - Решить модель RS и GA, quantity и booking_item_units, all-or-nothing для нескольких мест.
@@ -1500,6 +1520,12 @@
 - Предыдущая задача 1.6-02 закрыта
 - Шаблон docs/templates/adr.md, диаграммы из docs/diagrams/
 
+Хвосты (из плана sprints_v2_14.md):
+- подготовка R-10: критерии
+- c4-container OQ1, OQ2, OQ4
+- module-dependencies OQ3
+- modules.md OQ 7–8
+
 Что сделать:
 - Зафиксировать Modular Monolith, роли API и Worker, критерии выделения сервиса.
 
@@ -1529,6 +1555,24 @@
 - ТЗ: разделы 3.5.3, 3.6, 4.4 (docs/spec/v2_14.md)
 - Предыдущая задача 1.6-03 закрыта
 - Шаблон docs/templates/adr.md, диаграммы из docs/diagrams/
+
+Хвосты (из плана sprints_v2_14.md):
+- c4-container OQ5
+- state-payment OQ1, OQ3, OQ4, OQ5, OQ6; R-30, R-32, R-33, R-34
+- state-payment-operation OQ1, OQ5; R-30, R-33
+- state-ticket OQ4; R-40
+- seq-purchase-ga OQ1; R-31, R-34
+- seq-unknown-authorize OQ1, OQ2, OQ3; R-55
+- seq-unknown-capture OQ1, OQ3; R-56
+- seq-3ds-return OQ1, OQ2, OQ3, OQ4; R-57
+- seq-cancel-race OQ4; R-56
+- seq-event-cancel OQ4, OQ9; R-40
+- seq-unknown-capture recovery; R-67
+- seq-expiry-vs-allocate recovery; R-69
+- seq-unknown-authorize recovery; R-72
+- seq-3ds-after-expiry OQ1, OQ2, OQ3, OQ4; R-20, R-30, R-55, R-57
+- seq-refund-vs-validation OQ3; R-40, R-60
+- seq-purchase-ga/seq-unknown-authorize CB; R-74
 
 Что сделать:
 - Решить порядок authorize, allocate, capture, confirmSold; 3-D Secure; неизвестные исходы.
